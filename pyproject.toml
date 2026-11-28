@@ -12,6 +12,7 @@ dependencies = [
     "requests",
     "pandas",
     "python-dotenv",
+    "alpaca-py"
 ]
 
 [project.optional-dependencies]

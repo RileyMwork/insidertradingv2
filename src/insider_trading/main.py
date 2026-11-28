@@ -1,29 +1,74 @@
+# ----------------------------------------------------------------------------- LOGGING CONFIGURATION ----------------------------------------------------------------------------- #  # noqa: E501
+
 import logging
 
-from insider_trading.api.edgar.fetch_index_files import FetchIndexFiles
-from insider_trading.api.edgar.fetch_target_forms import FetchTargetForms
-from insider_trading.api.edgar.parse_index_files import ParseIndexFiles
-from insider_trading.api.edgar.parse_target_forms import ParseTargetForms
 from insider_trading.infrastructure.logging_config import configure_logging
 
 configure_logging()
 
 logger = logging.getLogger(__name__)
 
-logger.info("Starting insider trading application.")
+# ----------------------------------------------------------------------------- LOGGING CONFIGURATION ----------------------------------------------------------------------------- #  # noqa: E501
 
-index_file_fetcher = FetchIndexFiles()
 
-index_file_content = index_file_fetcher.get_latest_index_file(max_days_back=7)
+# ----------------------------------------------------------------------------- EDGAR FETCHING FILES ----------------------------------------------------------------------------- #  # noqa: E501
 
-parser = ParseIndexFiles()
+# from insider_trading.api.edgar.fetch_index_files import FetchIndexFiles
+# from insider_trading.api.edgar.fetch_target_forms import FetchTargetForms
+# from insider_trading.api.edgar.parse_index_files import ParseIndexFiles
+# from insider_trading.api.edgar.parse_target_forms import ParseTargetForms
 
-form_links = parser.extract_form_links(index_file_content, form_type="4")
 
-target_form_fetcher = FetchTargetForms()
+# logger.info("Starting insider trading application.")
 
-target_forms = target_form_fetcher.fetch_forms(form_links[0:5])
+# index_file_fetcher = FetchIndexFiles()
 
-target_form_parser = ParseTargetForms()
+# index_file_content = index_file_fetcher.get_latest_index_file(max_days_back=7)
 
-print(target_form_parser.parse_form_four(target_forms[1], form_links[1]))
+# parser = ParseIndexFiles()
+
+# form_links = parser.extract_form_links(index_file_content, form_type="4")
+
+# target_form_fetcher = FetchTargetForms()
+
+# target_forms = target_form_fetcher.fetch_forms(form_links[0:5])
+
+# target_form_parser = ParseTargetForms()
+
+# print(target_form_parser.parse_form_four(target_forms[1], form_links[1]))
+
+# ----------------------------------------------------------------------------- EDGAR FETCHING FILES ----------------------------------------------------------------------------- #  # noqa: E501
+
+
+# ----------------------------------------------------------------------------- ALPACA TESTING ----------------------------------------------------------------------------- #  # noqa: E501
+
+# import os
+
+# from dotenv import load_dotenv
+
+# from insider_trading.api._alpaca.alpaca_asset import AlpacaAsset
+# from insider_trading.api._alpaca.alpaca_api_base import AlpacaApiBase
+
+# load_dotenv()
+
+# api_key = os.getenv("TEST_ACCOUNT_1_API_KEY")
+# api_secret = os.getenv("TEST_ACCOUNT_1_API_SECRET")
+
+# if not api_key or not api_secret:
+#     raise ValueError("Missing Alpaca API credentials")
+
+# alpaca_api = AlpacaApiBase(
+#     api_key,
+#     api_secret,
+#     paper=True,
+# )
+
+# account = alpaca_api.client.get_account()
+
+# print(account)
+
+# alpaca_asset = AlpacaAsset(api_key, api_secret)
+
+# asset = alpaca_asset.get_asset("AAPL")
+
+# print(asset)
