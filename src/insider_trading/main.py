@@ -1,12 +1,12 @@
 # ----------------------------------------------------------------------------- LOGGING CONFIGURATION ----------------------------------------------------------------------------- #  # noqa: E501
 
-import logging
+# import logging
 
-from insider_trading.infrastructure.logging_config import configure_logging
+# from insider_trading.infrastructure.logging_config import configure_logging
 
-configure_logging()
+# configure_logging()
 
-logger = logging.getLogger(__name__)
+# logger = logging.getLogger(__name__)
 
 # ----------------------------------------------------------------------------- LOGGING CONFIGURATION ----------------------------------------------------------------------------- #  # noqa: E501
 
@@ -72,3 +72,33 @@ logger = logging.getLogger(__name__)
 # asset = alpaca_asset.get_asset("AAPL")
 
 # print(asset)
+
+# from insider_trading.api._alpaca.alpaca_position import AlpacaPosition
+
+# alpaca_position = AlpacaPosition(api_key, api_secret)
+
+# alpaca_positions = alpaca_position.get_all_positions()
+
+# # print(alpaca_positions)
+
+# print(alpaca_position.get_position("LTCUSD"))
+
+# from insider_trading.api._alpaca.alpaca_order import AlpacaOrder
+# from alpaca.trading.enums import OrderSide, TimeInForce
+# import uuid
+
+# client_order_id = str(uuid.uuid4())
+
+# alpaca_order = AlpacaOrder(api_key, api_secret)
+
+# print(alpaca_order.limit_order("CURI", "2", OrderSide.BUY, TimeInForce.DAY, "5", client_order_id))
+# print()
+# print()
+# print(alpaca_order.get_orders(client_order_id=client_order_id))
+
+# from insider_trading.api._alpaca.alpaca_market_data import AlpacaMarketData
+
+# data = AlpacaMarketData(api_key, api_secret)
+
+# print(data.get_latest_stock_quote("TSLA"))
+
