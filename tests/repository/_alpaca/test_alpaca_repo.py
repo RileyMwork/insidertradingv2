@@ -1,4 +1,3 @@
-
 import sqlite3
 from collections.abc import Generator
 from typing import Any
@@ -77,7 +76,7 @@ class TestAlpacaRepo:
             table_name=self.test_table,
             client_order_id="order-001",
         )
-    
+
         assert len(result) == 1
         assert result[0] == (
             1,
@@ -87,14 +86,13 @@ class TestAlpacaRepo:
             "new",
             "3000",
         )
-    
-    
+
     def test_select_by_client_order_id_no_match(self) -> None:
         result = self.alpaca_repo.select_by_client_order_id(
             table_name=self.test_table,
             client_order_id="order-999",
         )
-    
+
         assert result == []
 
     def test_insert_from_alpaca_list(self) -> None:

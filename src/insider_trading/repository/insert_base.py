@@ -52,8 +52,6 @@ class InsertBase(DbConnection):
             )
             raise
 
-    
-    
     def insert(
         self,
         table_name: str,
@@ -62,56 +60,50 @@ class InsertBase(DbConnection):
     ) -> int | None:
         # Normalize single-row inserts into the expected structure.
         rows = [values] if isinstance(values, tuple) else values
-    
+
         self.logger.debug(
             "Inserting %d row(s) into table '%s'.",
             len(rows),
             table_name,
         )
-    
+
         if not rows:
             self.logger.warning(
                 "No values provided for table '%s'.",
                 table_name,
             )
             return 0
-    
+
         cursor = self.conn.cursor()
-    
+
         placeholders = ", ".join(["?" for _ in columns])
-    
-        statement = (
-            f"INSERT INTO {table_name} "
-            f"({', '.join(columns)}) VALUES ({placeholders})"
-        )
-    
+
+        statement = f"INSERT INTO {table_name} ({', '.join(columns)}) VALUES ({placeholders})"
+
         try:
             if isinstance(values, tuple):
                 cursor.execute(statement, values)
             else:
                 cursor.executemany(statement, rows)
-    
+
             self.conn.commit()
-    
+
             self.logger.info(
                 "Successfully inserted %s row(s) into table '%s'.",
                 cursor.rowcount,
                 table_name,
             )
-    
+
             return cursor.lastrowid
-    
+
         except sqlite3.Error:
             self.conn.rollback()
-    
+
             self.logger.exception(
                 "Failed to insert rows into table '%s'.",
                 table_name,
             )
             raise
-        
+
         finally:
             cursor.close()
-    
-    
-    

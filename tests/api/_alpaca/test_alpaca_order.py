@@ -1,4 +1,3 @@
-
 import os
 import uuid
 from decimal import Decimal
@@ -57,8 +56,7 @@ class TestAlpacaOrder:
         symbol_orders = self.alpaca.get_orders(symbol=self.ticker)
 
         assert any(
-            existing_order.client_order_id == client_order_id
-            for existing_order in symbol_orders
+            existing_order.client_order_id == client_order_id for existing_order in symbol_orders
         )
 
         # Verify order can be retrieved by client order ID.

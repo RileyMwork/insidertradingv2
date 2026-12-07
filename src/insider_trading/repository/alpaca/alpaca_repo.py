@@ -27,36 +27,37 @@ class AlpacaRepo(DbConnection):
         self.pending_order = "pending_order"
         self.position_history = "position_history"
 
-    def select_by_client_order_id(self, table_name: str, client_order_id: str) -> list[tuple[Any, ...]]:  # noqa: E501
+    def select_by_client_order_id(
+        self, table_name: str, client_order_id: str
+    ) -> list[tuple[Any, ...]]:  # noqa: E501
         where_columns = ["client_order_id"]
         where_values = [client_order_id]
-        return self.select_base.select(table_name=table_name, select_columns=["*"], where_columns=where_columns, where_values=where_values)  # noqa: E501
+        return self.select_base.select(
+            table_name=table_name,
+            select_columns=["*"],
+            where_columns=where_columns,
+            where_values=where_values,
+        )  # noqa: E501
 
-    
     def insert_from_alpaca(self, table_name: str, data: Any) -> int | None:
         if isinstance(data, pd.DataFrame):
             data = data.to_dict(orient="records")
-    
+
         if isinstance(data, list):
             if not data:
                 self.logger.warning("No data to insert into %s", table_name)
                 return 0
-    
+
             columns = list(data[0].keys())
-            values = [
-                tuple(record[column] for column in columns)
-                for record in data
-            ]
-    
+            values = [tuple(record[column] for column in columns) for record in data]
+
             return self.insert_base.insert(
                 table_name=table_name,
                 columns=columns,
                 values=values,
             )
-    
-        raise ValueError(
-            "Data must be a pandas DataFrame or a list of dictionaries."
-        )
+
+        raise ValueError("Data must be a pandas DataFrame or a list of dictionaries.")
 
     def update_from_alpaca(
         self,
@@ -87,10 +88,7 @@ class AlpacaRepo(DbConnection):
                 where_values=where_values,
             )
 
-        raise ValueError(
-            "Data must be a pandas DataFrame or a list of dictionaries."
-        )
+        raise ValueError("Data must be a pandas DataFrame or a list of dictionaries.")
 
     def delete_all(self, table_name: str) -> int:
         return self.delete_base.delete_all(table_name=table_name)
-
