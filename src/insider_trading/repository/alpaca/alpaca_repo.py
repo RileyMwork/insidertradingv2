@@ -27,37 +27,92 @@ class AlpacaRepo(DbConnection):
         self.pending_order = "pending_order"
         self.position_history = "position_history"
 
+    
     def select_by_client_order_id(
-        self, table_name: str, client_order_id: str
-    ) -> list[tuple[Any, ...]]:  # noqa: E501
-        where_columns = ["client_order_id"]
-        where_values = [client_order_id]
+        self,
+        table_name: str,
+        client_order_id: str,
+    ) -> list[tuple[Any, ...]]:
+        columns = [
+            "alpaca_order_id",
+            "client_order_id",
+            "created_at",
+            "updated_at",
+            "submitted_at",
+            "filled_at",
+            "expired_at",
+            "expires_at",
+            "canceled_at",
+            "failed_at",
+            "replaced_at",
+            "replaced_by",
+            "replaces",
+            "order_asset_id",
+            "order_symbol",
+            "order_asset_class",
+            "notional",
+            "order_qty",
+            "filled_qty",
+            "filled_avg_price",
+            "order_class",
+            "order_type",
+            "type",
+            "order_side",
+            "time_in_force",
+            "limit_price",
+            "stop_price",
+            "order_status",
+            "extended_hours",
+            "legs",
+            "trail_percent",
+            "trail_price",
+            "hwm",
+            "position_intent",
+            "ratio_qty",
+            "group_id",
+            "group_role",
+        ]
+    
         return self.select_base.select(
             table_name=table_name,
-            select_columns=["*"],
-            where_columns=where_columns,
-            where_values=where_values,
-        )  # noqa: E501
+            select_columns=columns,
+            where_columns=["client_order_id"],
+            where_values=[client_order_id],
+        )
 
-    def insert_from_alpaca(self, table_name: str, data: Any) -> int | None:
+
+    def insert_from_alpaca(
+        self,
+        table_name: str,
+        data: Any,
+    ) -> int | None:
         if isinstance(data, pd.DataFrame):
             data = data.to_dict(orient="records")
-
+    
+        if isinstance(data, dict):
+            data = [data]
+    
         if isinstance(data, list):
             if not data:
                 self.logger.warning("No data to insert into %s", table_name)
                 return 0
-
+    
             columns = list(data[0].keys())
-            values = [tuple(record[column] for column in columns) for record in data]
-
+            values = [
+                tuple(record[column] for column in columns)
+                for record in data
+            ]
+    
             return self.insert_base.insert(
                 table_name=table_name,
                 columns=columns,
                 values=values,
             )
-
-        raise ValueError("Data must be a pandas DataFrame or a list of dictionaries.")
+    
+        raise ValueError(
+            "Data must be a pandas DataFrame, a dictionary, "
+            "or a list of dictionaries."
+        )
 
     def update_from_alpaca(
         self,

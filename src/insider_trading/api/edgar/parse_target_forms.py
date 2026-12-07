@@ -147,15 +147,27 @@ class ParseTargetForms:
         root: ET.Element,
         issuer_trading_symbol: str | None,
     ) -> list[dict[str, Any]]:
-        """Extract non-derivative transactions."""
+        """Extract non-derivative purchase and sale transactions."""
         transactions: list[dict[str, Any]] = []
 
+        # Only include purchases and sales.
+        valid_transaction_codes = {"P", "S"}
+
         for transaction in root.findall("nonDerivativeTable/nonDerivativeTransaction"):
+            transaction_code = self.get_text(
+                transaction,
+                "transactionCoding/transactionCode",
+            )
+
+            # Skip transactions that are not purchases or sales.
+            if transaction_code not in valid_transaction_codes:
+                continue
+
             transaction_data: dict[str, Any] = {
                 "issuer_trading_symbol": issuer_trading_symbol,
                 "security_title": self.get_value(transaction, "securityTitle"),
                 "transaction_date": self.get_value(transaction, "transactionDate"),
-                "transaction_code": self.get_text(transaction, "transactionCoding/transactionCode"),
+                "transaction_code": transaction_code,
                 "equity_swap_involved": self.get_bool(
                     transaction, "transactionCoding/equitySwapInvolved"
                 ),

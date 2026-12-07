@@ -1,3 +1,4 @@
+
 import logging
 
 import pytest
@@ -22,7 +23,21 @@ def test_fetch_forms_returns_empty_list_when_no_links(
         result: list[str] = fetcher.fetch_forms([])
 
     assert result == []
-    assert "No SEC forms provided for fetching." in caplog.text
+    assert "No new SEC forms provided for fetching." in caplog.text
+
+
+def test_fetch_forms_returns_empty_list_when_all_links_excluded(
+    fetcher: FetchTargetForms,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level(logging.WARNING):
+        result: list[str] = fetcher.fetch_forms(
+            link_list=SEC_FORM_URLS,
+            exclude_list=SEC_FORM_URLS,
+        )
+
+    assert result == []
+    assert "No new SEC forms provided for fetching." in caplog.text
 
 
 def test_fetch_forms_fetches_real_sec_form(
@@ -54,3 +69,30 @@ def test_fetch_forms_logs_successful_fetch(
     assert "Successfully fetched 1 of 1 SEC forms." in caplog.text
     assert "Finished fetching SEC forms in" in caplog.text
     assert "Average time per requested form:" in caplog.text
+
+
+def test_fetch_forms_excludes_existing_links(
+    fetcher: FetchTargetForms,
+) -> None:
+    new_link: str = "https://www.sec.gov/Archives/edgar/data/1070750/000107075026000166/0001070750-26-000166.txt"
+
+    forms: list[str] = fetcher.fetch_forms(
+        link_list=SEC_FORM_URLS + [new_link],
+        exclude_list=SEC_FORM_URLS,
+    )
+
+    assert len(forms) == 1
+    assert "<SEC-DOCUMENT>" in forms[0]
+    assert "0001193125-26-470299" not in forms[0]
+
+
+def test_fetch_forms_fetches_all_links_when_exclude_list_is_none(
+    fetcher: FetchTargetForms,
+) -> None:
+    forms: list[str] = fetcher.fetch_forms(
+        link_list=SEC_FORM_URLS,
+        exclude_list=None,
+    )
+
+    assert len(forms) == 1
+    assert "0001193125-26-470299" in forms[0]

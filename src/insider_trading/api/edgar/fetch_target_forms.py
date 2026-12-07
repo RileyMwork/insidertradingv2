@@ -1,3 +1,4 @@
+
 import time
 
 from insider_trading.api.edgar.edgar_api_base import EdgarApiBase
@@ -11,21 +12,36 @@ class FetchTargetForms(EdgarApiBase):
     def __init__(self) -> None:
         super().__init__()
 
-    def fetch_forms(self, link_list: list[str]) -> list[str]:
-        total_forms: int = len(link_list)
+    def fetch_forms(
+        self,
+        link_list: list[str],
+        exclude_list: list[str] | None = None,
+    ) -> list[str]:
+        exclude_set: set[str] = set(exclude_list or [])
+
+        # Remove links that have already been fetched.
+        filtered_links: list[str] = [
+            link for link in link_list if link not in exclude_set
+        ]
+
+        total_forms: int = len(filtered_links)
 
         if total_forms == 0:
-            self.logger.warning("No SEC forms provided for fetching.")
+            self.logger.warning(
+                "No new SEC forms provided for fetching."
+            )
             return []
 
         start_time = time.perf_counter()
 
-        self.logger.info("Starting fetch of %s SEC forms.", total_forms)
+        self.logger.info(
+            "Starting fetch of %s SEC forms.",
+            total_forms,
+        )
 
-        forms: list[str] = self.fetch_all(link_list)
+        forms: list[str] = self.fetch_all(filtered_links)
 
         elapsed_time = time.perf_counter() - start_time
-
         average_time: float = elapsed_time / total_forms
 
         self.logger.info(

@@ -563,7 +563,7 @@ def test_parse_issuer_raises_when_missing(
 # ---------------------------------------------------------------------------
 
 
-def test_parse_transactions_returns_all_transactions(
+def test_parse_transactions_returns_purchase_and_sale_transactions(
     parser: ParseTargetForms,
 ) -> None:
     root: ET.Element = parser.extract_primary_xml(FORM4_SUBMISSION)
@@ -574,6 +574,11 @@ def test_parse_transactions_returns_all_transactions(
     )
 
     assert len(result) == 3
+    assert [transaction["transaction_code"] for transaction in result] == [
+        "P",
+        "S",
+        "S",
+    ]
 
 
 def test_parse_transactions_returns_purchase_transaction(
@@ -723,6 +728,10 @@ def test_parse_form_four_returns_filing_and_transactions(
     assert filing["issuer_trading_symbol"] == "NBH"
 
     assert len(transactions) == 3
+    assert {transaction["transaction_code"] for transaction in transactions} == {
+        "P",
+        "S",
+    }
 
 
 def test_parse_form_four_sets_date_entered_into_db(
@@ -770,3 +779,33 @@ def test_parse_form_four_raises_when_xml_missing(
             submission,
             "https://www.sec.gov/example",
         )
+
+
+@pytest.mark.parametrize(
+    "transaction_code",
+    ["A", "M", "F", "G", "C", "D"],
+)
+def test_parse_transactions_excludes_other_transaction_codes(
+    parser: ParseTargetForms,
+    transaction_code: str,
+) -> None:
+    root: ET.Element = ET.fromstring(
+        f"""
+        <ownershipDocument>
+            <nonDerivativeTable>
+                <nonDerivativeTransaction>
+                    <transactionCoding>
+                        <transactionCode>{transaction_code}</transactionCode>
+                    </transactionCoding>
+                </nonDerivativeTransaction>
+            </nonDerivativeTable>
+        </ownershipDocument>
+        """
+    )
+
+    result: list[dict[str, Any]] = parser.parse_transactions(
+        root,
+        "NBH",
+    )
+
+    assert result == []

@@ -1,12 +1,12 @@
 # ----------------------------------------------------------------------------- LOGGING CONFIGURATION ----------------------------------------------------------------------------- #  # noqa: E501
 
-# import logging
+import logging
 
-# from insider_trading.infrastructure.logging_config import configure_logging
+from insider_trading.infrastructure.logging_config import configure_logging
 
-# configure_logging()
+configure_logging()
 
-# logger = logging.getLogger(__name__)
+logger = logging.getLogger(__name__)
 
 # ----------------------------------------------------------------------------- LOGGING CONFIGURATION ----------------------------------------------------------------------------- #  # noqa: E501
 
@@ -42,30 +42,30 @@
 
 # ----------------------------------------------------------------------------- ALPACA TESTING ----------------------------------------------------------------------------- #  # noqa: E501
 
-# import os
+import os
 
-# from dotenv import load_dotenv
+from dotenv import load_dotenv
 
-# from insider_trading.api._alpaca.alpaca_asset import AlpacaAsset
-# from insider_trading.api._alpaca.alpaca_api_base import AlpacaApiBase
+from insider_trading.api._alpaca.alpaca_asset import AlpacaAsset
+from insider_trading.api._alpaca.alpaca_api_base import AlpacaApiBase
 
-# load_dotenv()
+load_dotenv()
 
-# api_key = os.getenv("TEST_ACCOUNT_1_API_KEY")
-# api_secret = os.getenv("TEST_ACCOUNT_1_API_SECRET")
+api_key = os.getenv("TEST_ACCOUNT_1_API_KEY")
+api_secret = os.getenv("TEST_ACCOUNT_1_API_SECRET")
 
-# if not api_key or not api_secret:
-#     raise ValueError("Missing Alpaca API credentials")
+if not api_key or not api_secret:
+    raise ValueError("Missing Alpaca API credentials")
 
-# alpaca_api = AlpacaApiBase(
-#     api_key,
-#     api_secret,
-#     paper=True,
-# )
+alpaca_api = AlpacaApiBase(
+    api_key,
+    api_secret,
+    paper=True,
+)
 
-# account = alpaca_api.client.get_account()
+account = alpaca_api.client.get_account()
 
-# print(account)
+print(account)
 
 # alpaca_asset = AlpacaAsset(api_key, api_secret)
 
@@ -79,7 +79,7 @@
 
 # alpaca_positions = alpaca_position.get_all_positions()
 
-# # print(alpaca_positions)
+# print(alpaca_positions)
 
 # print(alpaca_position.get_position("LTCUSD"))
 
@@ -101,4 +101,3 @@
 # data = AlpacaMarketData(api_key, api_secret)
 
 # print(data.get_latest_stock_quote("TSLA"))
-
