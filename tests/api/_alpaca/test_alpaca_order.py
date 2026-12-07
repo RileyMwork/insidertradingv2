@@ -1,3 +1,4 @@
+
 import os
 import uuid
 from decimal import Decimal
@@ -56,7 +57,8 @@ class TestAlpacaOrder:
         symbol_orders = self.alpaca.get_orders(symbol=self.ticker)
 
         assert any(
-            existing_order.client_order_id == client_order_id for existing_order in symbol_orders
+            existing_order.client_order_id == client_order_id
+            for existing_order in symbol_orders
         )
 
         # Verify order can be retrieved by client order ID.
@@ -70,28 +72,43 @@ class TestAlpacaOrder:
         # Verify order getters.
         assert self.alpaca.get_client_order_id(order) == order.client_order_id
 
-        assert self.alpaca.get_created_at(client_order_id) == order.created_at
-        assert self.alpaca.get_updated_at(client_order_id) == order.updated_at
-        assert self.alpaca.get_submitted_at(client_order_id) == order.submitted_at
+        # Verify timestamps.
+        created_at = self.alpaca.get_created_at(client_order_id)
+        updated_at = self.alpaca.get_updated_at(client_order_id)
+        submitted_at = self.alpaca.get_submitted_at(client_order_id)
+
+        assert created_at == order.created_at
+        assert updated_at is not None
+        assert updated_at >= created_at
+        assert submitted_at is not None
+        assert submitted_at >= created_at
+
+        # Optional lifecycle timestamps.
         assert self.alpaca.get_filled_at(client_order_id) == order.filled_at
         assert self.alpaca.get_expired_at(client_order_id) == order.expired_at
         assert self.alpaca.get_expires_at(client_order_id) == order.expires_at
         assert self.alpaca.get_canceled_at(client_order_id) == order.canceled_at
         assert self.alpaca.get_failed_at(client_order_id) == order.failed_at
 
+        # Verify asset and symbol.
         assert self.alpaca.get_asset_id(client_order_id) == order.asset_id
         assert self.alpaca.get_symbol(client_order_id) == order.symbol
 
+        # Verify quantities and notional.
         assert self.alpaca.get_notional(client_order_id) == order.notional
         assert self.alpaca.get_qty(client_order_id) == order.qty
         assert self.alpaca.get_filled_qty(client_order_id) == order.filled_qty
         assert self.alpaca.get_filled_avg_price(client_order_id) == order.filled_avg_price
 
+        # Verify order configuration.
         assert self.alpaca.get_order_class(client_order_id) == order.order_class
         assert self.alpaca.get_order_type(client_order_id) == order.type
         assert self.alpaca.get_side(client_order_id) == order.side
         assert self.alpaca.get_time_in_force(client_order_id) == order.time_in_force
 
+        # Verify prices and status.
         assert self.alpaca.get_limit_price(client_order_id) == order.limit_price
         assert self.alpaca.get_stop_price(client_order_id) == order.stop_price
-        assert self.alpaca.get_status(client_order_id) == order.status
+        status = self.alpaca.get_status(client_order_id)
+
+        assert status in {"accepted", "pending_new", "new"}

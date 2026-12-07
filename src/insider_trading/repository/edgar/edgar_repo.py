@@ -44,8 +44,12 @@ class EdgarRepo(DbConnection):
             "Inserting row into '%s' table.",
             table_name,
         )
-
-        return self.insert_base.insert(table_name, columns, values)
+    
+        return self.insert_base.insert(
+            table_name=table_name,
+            columns=columns,
+            values=[values],
+        )
 
     def select(
         self,
