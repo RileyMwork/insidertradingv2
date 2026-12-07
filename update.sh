@@ -98,13 +98,13 @@ python -m pip install -e ".[dev]"
 python -m pip check
 
 # ----------------------------------------
-# 7. Format and validate code
+# 7. Validate code
 # ----------------------------------------
 
 echo ""
-echo "[7/8] Formatting and checking code..."
+echo "[7/8] Checking code..."
 
-ruff format .
+ruff format --check .
 ruff check .
 mypy src
 
