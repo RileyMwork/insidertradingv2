@@ -1,8 +1,8 @@
-
 import logging
 import time
 import uuid
 from dataclasses import asdict
+from decimal import Decimal
 
 import pandas as pd
 from alpaca.trading import OrderSide, TimeInForce
@@ -20,6 +20,31 @@ class MainController:
         self.alpaca_service = AlpacaService(api_key=alpaca_api_key, secret_key=alpaca_secret_key)
         self.edgar_service = EdgarService()
         self.logger = logging.getLogger(__name__)
+
+        self.fake_position = Position(
+            asset_class="FAKE",
+            asset_id=uuid.UUID("12345678-1234-5678-1234-567812345678"),
+            asset_marginable=True,
+            avg_entry_price=Decimal("1"),
+            avg_entry_swap_rate=None,
+            change_today=Decimal("1"),
+            cost_basis=Decimal("1"),
+            current_price=Decimal("1"),
+            exchange="FAKE",
+            lastday_price=Decimal("1"),
+            market_value=Decimal("1"),
+            prev_swap_rate=None,
+            qty=Decimal("1"),
+            qty_available=Decimal("1"),
+            side="FAKE",
+            swap_rate=None,
+            symbol="FAKE",
+            unrealized_intraday_pl=Decimal("1"),
+            unrealized_intraday_plpc=Decimal("1"),
+            unrealized_pl=Decimal("1"),
+            unrealized_plpc=Decimal("1"),
+            usd=None,
+        )
 
     def get_latest_insider_transactions(self) -> pd.DataFrame:
         data = self.edgar_service.fetch_and_store_latest_forms()
@@ -53,26 +78,40 @@ class MainController:
         positions = self.alpaca_service.get_all_positions()
         positions_df = pd.DataFrame([asdict(position) for position in positions])
         return positions_df
-    
-    def place_limit_order(self, ticker: str, qty: str, side: OrderSide, time_in_force: TimeInForce, limit_price: str, entry: bool = True) -> Order:  # noqa: E501
-            unique_id = str(uuid.uuid4())
-            client_order_id = unique_id + "entry" if entry else "exit"
-            order = self.alpaca_service.place_limit_order(ticker, qty, side, time_in_force, limit_price, client_order_id)  # noqa: E501
-            self.alpaca_service.insert_order_into_pending_orders(order)
-            return order
-            
-        
+
+    def get_unique_id(self) -> str:
+        return str(uuid.uuid4())
+
+    def place_limit_order(
+        self,
+        ticker: str,
+        qty: str,
+        side: OrderSide,
+        time_in_force: TimeInForce,
+        limit_price: str,
+        unique_id: str,
+        entry: bool = True,
+    ) -> Order:  # noqa: E501
+        client_order_id = unique_id + ("_entry" if entry else "_exit")
+        order = self.alpaca_service.place_limit_order(
+            ticker, qty, side, time_in_force, limit_price, client_order_id
+        )  # noqa: E501
+        self.alpaca_service.insert_order_into_pending_orders(order)
+        return order
+
     def monitor_order_until_filled(
         self,
         order: Order,
-        poll: int = 60,
-        max_retries: int = 30,
+        poll: int = 6,
+        max_retries: int = 300,
     ) -> bool:
         retries = 0
+        terminal_statuses = ["filled", "canceled", "expired", "rejected"]
 
-        while order.status not in ["filled", "canceled", "expired"] and retries < max_retries:
-            logging.info(
-                "Monitoring entry order %s. Status: %s. Attempt: %s/%s",
+        while order.status not in terminal_statuses and retries < max_retries:
+            self.logger.info(
+                "Monitoring %s order %s. Status: %s. Attempt: %s/%s",
+                order.side.upper(),
                 order.client_order_id,
                 order.status,
                 retries + 1,
@@ -81,42 +120,62 @@ class MainController:
 
             time.sleep(poll)
 
-            orders = self.alpaca_service.alpaca_order.get_orders(
-                order.symbol,
-                order.client_order_id,
-            )
+            order = self.alpaca_service.alpaca_order.get_order_by_client_id(order.client_order_id)
 
-            if not orders:
-                logging.warning("Unable to find order %s", order.client_order_id)
-                retries += 1
-                continue
-
-            order = orders[0]
             retries += 1
 
-        if order.status == "filled":
-            logging.info("Entry order %s successfully filled.", order.client_order_id)
-            self.alpaca_service.delete_by_client_order_id(self.alpaca_service.alpaca_repo.pending_order, order.client_order_id)  # noqa: E501
-            position = self.alpaca_service.get_position(order.symbol if order.symbol else "")
-            self.alpaca_service.insert_position_into_active_positions(position, order)
-            self.alpaca_service.insert_position_into_position_history(position, order)
-            return True
+        if order.status != "filled":
+            self.logger.warning(
+                "Order %s did not fill. Final status: %s",
+                order.client_order_id,
+                order.status,
+            )
+            return False
 
-        logging.warning(
-            "Entry order %s did not fill. Final status: %s",
+        self.logger.info(
+            "%s order %s successfully filled.",
+            order.side.upper(),
             order.client_order_id,
-            order.status,
         )
 
-        return False
-    
+        self.alpaca_service.delete_by_client_order_id(
+            self.alpaca_service.alpaca_repo.pending_order,
+            order.client_order_id,
+        )
+
+        if "_entry" in order.client_order_id:
+            position = self.alpaca_service.get_position(order.symbol if order.symbol else "")
+
+            self.alpaca_service.insert_position_into_active_positions(position, order)
+
+            self.alpaca_service.insert_position_into_position_history(position, order)
+
+        elif "_exit" in order.client_order_id:
+            exit_order = self.alpaca_service.get_exit_order_by_client_id(order.client_order_id)
+
+            self.alpaca_service.insert_position_into_position_history(
+                self.fake_position, exit_order
+            )
+
+            self.alpaca_service.delete_active_position_by_symbol(
+                order.symbol if order.symbol else ""
+            )
+
+        return True
+
     def monitor_active_positions(self) -> None:
         positions = self.alpaca_service.get_all_positions()
 
         if len(positions) == 0:
             logging.info("No active positions found. Clearing active positions table.")
             self.alpaca_service.delete_all_from_active_positions()
-            
+
+    def delete_pending_orders(self) -> None:
+        self.alpaca_service.delete_all_from_pending_orders()
+
+    def delete_active_positions(self) -> None:
+        self.alpaca_service.delete_all_from_active_positions()
+
     def update_account_history(self) -> Account:
         account_info = self.alpaca_service.get_account_info()
         self.alpaca_service.insert_account_info()

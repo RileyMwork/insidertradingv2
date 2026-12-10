@@ -1,4 +1,3 @@
-
 import logging
 import os
 import sqlite3
@@ -107,13 +106,11 @@ class TestAlpacaService:
                 [],
             ),
             cls.service.alpaca_repo.active_position: (
-                cls.service.ORDER_DB_COLUMNS
-                + cls.service.POSITION_DB_COLUMNS,
+                cls.service.ORDER_DB_COLUMNS + cls.service.POSITION_DB_COLUMNS,
                 [],
             ),
             cls.service.alpaca_repo.position_history: (
-                cls.service.ORDER_DB_COLUMNS
-                + cls.service.POSITION_DB_COLUMNS,
+                cls.service.ORDER_DB_COLUMNS + cls.service.POSITION_DB_COLUMNS,
                 [],
             ),
         }
@@ -125,10 +122,7 @@ class TestAlpacaService:
                 *(f"{column} TEXT" for column in columns),
             ]
 
-            sql = (
-                f"CREATE TABLE IF NOT EXISTS {table_name} "
-                f"({', '.join(definitions)})"
-            )
+            sql = f"CREATE TABLE IF NOT EXISTS {table_name} ({', '.join(definitions)})"
 
             cls.cursor.execute(sql)
 
@@ -184,9 +178,7 @@ class TestAlpacaService:
         assert isinstance(result, pd.DataFrame)
         assert not result.empty
         assert "recorded_at" in result.columns
-        assert pd.api.types.is_datetime64_any_dtype(
-            result["recorded_at"]
-        )
+        assert pd.api.types.is_datetime64_any_dtype(result["recorded_at"])
 
     def test_get_sorted_account_history_with_limit(self) -> None:
         self.service.insert_account_info()
@@ -216,7 +208,7 @@ class TestAlpacaService:
 
     def test_get_asset_hits_live_paper_endpoint(self) -> None:
         asset = self.service.alpaca_asset.get_asset(self.ticker)
-    
+
         assert asset.symbol == self.ticker
         assert asset.exchange is not None
         assert asset.status is not None
@@ -254,9 +246,7 @@ class TestAlpacaService:
             pytest.skip("No open positions in the Alpaca paper account.")
 
         expected_position = positions[0]
-        actual_position = self.service.get_position(
-            expected_position.symbol
-        )
+        actual_position = self.service.get_position(expected_position.symbol)
 
         assert isinstance(actual_position, Position)
         assert actual_position.symbol == expected_position.symbol
@@ -347,9 +337,7 @@ class TestAlpacaService:
     def test_delete_all_from_active_positions(self) -> None:
         self.service.delete_all_from_active_positions()
 
-        row = self.cursor.execute(
-            "SELECT COUNT(*) FROM active_position"
-        ).fetchone()
+        row = self.cursor.execute("SELECT COUNT(*) FROM active_position").fetchone()
 
         assert row is not None
         assert row[0] == 0
@@ -406,9 +394,7 @@ class TestAlpacaService:
         assert result.side == self.order.side
 
     def test_get_order_returns_none_when_not_found(self) -> None:
-        result = self.service.get_order(
-            f"missing-{uuid4()}"
-        )
+        result = self.service.get_order(f"missing-{uuid4()}")
 
         assert result is None
 
@@ -436,9 +422,7 @@ class TestAlpacaService:
 
         self.service.delete_all_from_pending_orders()
 
-        row = self.cursor.execute(
-            "SELECT COUNT(*) FROM pending_order"
-        ).fetchone()
+        row = self.cursor.execute("SELECT COUNT(*) FROM pending_order").fetchone()
 
         assert row is not None
         assert row[0] == 0
@@ -471,9 +455,7 @@ class TestAlpacaService:
         assert self.service._sqlite_value(False) == 0
 
     def test_datetime_from_db(self) -> None:
-        result = self.service._datetime_from_db(
-            "2026-12-01T10:30:00"
-        )
+        result = self.service._datetime_from_db("2026-12-01T10:30:00")
 
         assert result == datetime(2026, 12, 1, 10, 30)
 

@@ -48,7 +48,7 @@ class EdgarRepo(DbConnection):
         return self.insert_base.insert(
             table_name=table_name,
             columns=columns,
-            values=[values],
+            values=values,
         )
 
     def select(
@@ -122,13 +122,17 @@ class EdgarRepo(DbConnection):
     def get_insider_transactions_by_filing_date(
         self,
         filing_date: str,
-    ) -> list[tuple[Any, ...]]:
+    ) -> tuple[list[tuple[Any, ...]], list[str]]:
         self.logger.info(
             "Getting insider transactions for filing date: %s.",
             filing_date,
         )
 
-        select_columns: list[str] = ["it.*", "f.*"]
+        select_columns = [
+            "it.*",
+            "f.id AS filing_record_id",
+            "f.issuer_trading_symbol AS filing_issuer_trading_symbol",
+        ]
 
         table_name = (
             f"{self.insider_transaction_table} it JOIN {self.filing_table} f ON it.filing_id = f.id"
@@ -137,7 +141,7 @@ class EdgarRepo(DbConnection):
         where_columns: list[str] = ["f.date_entered_into_db"]
         where_values: list[Any] = [filing_date]
 
-        return self.select(
+        return self.select_with_columns(
             select_columns,
             table_name,
             where_columns,
@@ -166,3 +170,17 @@ class EdgarRepo(DbConnection):
         )
 
         return filed_dates
+
+    def select_with_columns(
+        self,
+        select_columns: list[str],
+        table_name: str,
+        where_columns: list[str] | None = None,
+        where_values: list[Any] | None = None,
+    ) -> tuple[list[tuple[Any, ...]], list[str]]:
+        return self.select_base.select_with_columns(
+            select_columns,
+            table_name,
+            where_columns,
+            where_values,
+        )

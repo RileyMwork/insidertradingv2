@@ -112,3 +112,76 @@ class SelectBase(DbConnection):
 
         finally:
             cursor.close()
+
+    def select_with_columns(
+        self,
+        select_columns: list[str],
+        table_name: str,
+        where_columns: list[str] | None = None,
+        where_values: list[Any] | None = None,
+        order_by_column: str | None = None,
+        order_by_direction: str | None = None,
+        limit: int | None = None,
+    ) -> tuple[list[tuple[Any, ...]], list[str]]:
+        if where_columns is None:
+            where_columns = []
+
+        if where_values is None:
+            where_values = []
+
+        if len(where_columns) != len(where_values):
+            raise ValueError("where_columns and where_values must have the same length.")
+
+        cursor = self.conn.cursor()
+
+        if where_columns:
+            where_clause = "WHERE " + " AND ".join(f"{col} = ?" for col in where_columns)
+        else:
+            where_clause = ""
+
+        if order_by_column:
+            order_by_clause = f"ORDER BY {order_by_column}"
+
+            if order_by_direction:
+                order_by_clause += f" {order_by_direction}"
+        else:
+            order_by_clause = ""
+
+        limit_clause = f"LIMIT {limit}" if limit is not None else ""
+
+        statement = (
+            f"SELECT {', '.join(select_columns)} "
+            f"FROM {table_name} "
+            f"{where_clause} {order_by_clause} {limit_clause}"
+        )
+
+        try:
+            self.logger.debug(
+                "Executing SQL: %s | Values: %s",
+                statement,
+                where_values,
+            )
+
+            cursor.execute(statement, where_values)
+
+            columns = [description[0] for description in cursor.description or []]
+
+            rows = [tuple(row) for row in cursor.fetchall()]
+
+            self.logger.info(
+                "SELECT query returned %s row(s) from table '%s'.",
+                len(rows),
+                table_name,
+            )
+
+            return rows, columns
+
+        except sqlite3.Error:
+            self.logger.exception(
+                "Failed to execute SELECT query on table '%s'.",
+                table_name,
+            )
+            raise
+
+        finally:
+            cursor.close()

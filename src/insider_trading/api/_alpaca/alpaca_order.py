@@ -109,6 +109,27 @@ class AlpacaOrder(AlpacaApiBase):
             self.logger.exception("Failed to retrieve orders")
             raise
 
+    def get_order_by_client_id(self, client_order_id: str) -> Order:
+        logging.info(
+            "Retrieving order with client ID %s",
+            client_order_id,
+        )
+
+        alpaca_order = self.client.get_order_by_client_id(client_order_id)
+
+        if isinstance(alpaca_order, dict):
+            alpaca_order = AlpacaOrderModel(**alpaca_order)
+
+        return Order.from_alpaca(alpaca_order)
+
+    def get_alpaca_order_by_client_id(self, client_order_id: str) -> AlpacaOrderModel:
+        order = self.client.get_order_by_client_id(client_order_id)
+
+        if isinstance(order, dict):
+            order = AlpacaOrderModel(**order)
+
+        return order
+
     def get_client_order_id(self, order: Order) -> str:
         return order.client_order_id
 

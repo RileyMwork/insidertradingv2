@@ -1,4 +1,3 @@
-
 import sqlite3
 from collections.abc import Generator
 from typing import Any
@@ -144,14 +143,14 @@ class TestAlpacaRepo:
             table_name=self.test_table,
             client_order_id="order-001",
         )
-    
+
         assert len(result) == 1
-    
+
         row = result[0]
-    
+
         # Verify all 37 order columns are returned.
         assert len(row) == 37
-    
+
         # Verify the selected order fields.
         assert row[0] == "alpaca-001"  # alpaca_order_id
         assert row[1] == "order-001"  # client_order_id
@@ -300,10 +299,7 @@ class TestAlpacaRepo:
     def test_insert_from_alpaca_invalid_data(self) -> None:
         with pytest.raises(
             ValueError,
-            match=(
-                "Data must be a pandas DataFrame, a dictionary, "
-                "or a list of dictionaries."
-            ),
+            match=("Data must be a pandas DataFrame, a dictionary, or a list of dictionaries."),
         ):
             self.alpaca_repo.insert_from_alpaca(
                 table_name=self.test_table,

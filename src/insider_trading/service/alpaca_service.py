@@ -1,4 +1,3 @@
-
 import json
 import logging
 from dataclasses import asdict
@@ -207,10 +206,7 @@ class AlpacaService:
         self,
         limit: int | None = None,
     ) -> pd.DataFrame:
-        sql = (
-            f"SELECT * FROM {self.alpaca_repo.account_history} "
-            "ORDER BY recorded_at DESC, id DESC"
-        )
+        sql = f"SELECT * FROM {self.alpaca_repo.account_history} ORDER BY recorded_at DESC, id DESC"
 
         if limit is not None:
             if limit <= 0:
@@ -221,9 +217,7 @@ class AlpacaService:
         account_history = pd.DataFrame(rows, columns=columns)
 
         if not account_history.empty:
-            account_history["recorded_at"] = pd.to_datetime(
-                account_history["recorded_at"]
-            )
+            account_history["recorded_at"] = pd.to_datetime(account_history["recorded_at"])
 
         return account_history
 
@@ -272,10 +266,7 @@ class AlpacaService:
             "usd": position_data["usd"],
         }
 
-        return {
-            column: self._sqlite_value(value)
-            for column, value in data.items()
-        }
+        return {column: self._sqlite_value(value) for column, value in data.items()}
 
     def insert_position(
         self,
@@ -382,10 +373,7 @@ class AlpacaService:
             "group_role": order_data["group_role"],
         }
 
-        return {
-            column: self._sqlite_value(value)
-            for column, value in data.items()
-        }
+        return {column: self._sqlite_value(value) for column, value in data.items()}
 
     def _order_from_json(self, data: dict[str, Any]) -> Order:
         data = data.copy()
@@ -427,10 +415,7 @@ class AlpacaService:
             data[field] = self._decimal_from_db(data[field])
 
         if data["legs"] is not None:
-            data["legs"] = [
-                self._order_from_json(leg)
-                for leg in data["legs"]
-            ]
+            data["legs"] = [self._order_from_json(leg) for leg in data["legs"]]
 
         data["extended_hours"] = bool(data["extended_hours"])
 
@@ -438,19 +423,11 @@ class AlpacaService:
 
     def _order_from_db(self, row: tuple[Any, ...]) -> Order:
         if len(row) != len(self.ORDER_DB_COLUMNS):
-            raise ValueError(
-                "Pending order row does not match the expected column count."
-            )
+            raise ValueError("Pending order row does not match the expected column count.")
 
-        order_data = dict(
-            zip(self.ORDER_DB_COLUMNS, row, strict=True)
-        )
+        order_data = dict(zip(self.ORDER_DB_COLUMNS, row, strict=True))
 
-        legs_data = (
-            json.loads(order_data["legs"])
-            if order_data["legs"] is not None
-            else None
-        )
+        legs_data = json.loads(order_data["legs"]) if order_data["legs"] is not None else None
 
         order_data["id"] = order_data.pop("alpaca_order_id")
         order_data["asset_id"] = order_data.pop("order_asset_id")
@@ -496,10 +473,15 @@ class AlpacaService:
 
         return order
 
+    def get_exit_order_by_client_id(self, client_order_id: str) -> Order:
+        alpaca_order = self.alpaca_order.get_alpaca_order_by_client_id(client_order_id)
+
+        return Order.from_alpaca(alpaca_order)
+
     def delete_all_from_pending_orders(self) -> None:
         self.alpaca_repo.delete_all(self.alpaca_repo.pending_order)
         self.logger.info("Deleted all pending orders.")
-        
+
     def delete_by_client_order_id(self, table_name: str, client_order_id: str) -> int:
         deleted = self.alpaca_repo.delete_by_client_order_id(table_name, client_order_id)
         self.logger.info(f"Deleted {deleted} orders")
@@ -535,6 +517,25 @@ class AlpacaService:
 
         return order
 
+    def delete_active_position_by_symbol(self, symbol: str) -> None:
+        cursor = self.connection.cursor()
+
+        cursor.execute(
+            f"""
+            DELETE FROM {self.alpaca_repo.active_position}
+            WHERE position_symbol = ?
+            """,
+            (symbol,),
+        )
+
+        self.connection.commit()
+
+        self.logger.info(
+            "Deleted %s active position(s) for %s.",
+            cursor.rowcount,
+            symbol,
+        )
+
     # ------------------------------------------------------------------
     # Cleanup
     # ------------------------------------------------------------------
@@ -542,4 +543,3 @@ class AlpacaService:
     def close(self) -> None:
         self.connection.close()
         self.logger.info("Closed Alpaca database connection.")
-

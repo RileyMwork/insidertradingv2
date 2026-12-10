@@ -1,5 +1,6 @@
 import logging
 import sqlite3
+from decimal import Decimal
 from typing import Any
 
 import pandas as pd
@@ -11,6 +12,13 @@ class InsertBase(DbConnection):
     def __init__(self, conn: sqlite3.Connection | None = None) -> None:
         super().__init__(conn)
         self.logger = logging.getLogger(__name__)
+
+    @staticmethod
+    def convert_decimal(value: object) -> object:
+        if isinstance(value, Decimal):
+            return str(value)
+
+        return value
 
     def insert_all_from_df(
         self,
@@ -24,6 +32,8 @@ class InsertBase(DbConnection):
         )
 
         try:
+            df = df.map(self.convert_decimal)
+
             inserted_rows = df.to_sql(
                 table_name,
                 self.conn,
@@ -58,7 +68,6 @@ class InsertBase(DbConnection):
         columns: list[str],
         values: tuple[Any, ...] | list[tuple[Any, ...]],
     ) -> int | None:
-        # Normalize single-row inserts into the expected structure.
         rows = [values] if isinstance(values, tuple) else values
 
         self.logger.debug(
@@ -75,7 +84,6 @@ class InsertBase(DbConnection):
             return 0
 
         cursor = self.conn.cursor()
-
         placeholders = ", ".join(["?" for _ in columns])
 
         statement = f"INSERT INTO {table_name} ({', '.join(columns)}) VALUES ({placeholders})"

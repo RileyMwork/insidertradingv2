@@ -25,9 +25,7 @@ class EdgarService:
         self.logger = logging.getLogger(__name__)
 
     def already_entered(self) -> bool:
-        latest_filed_date_str: str | None = (
-            self.edgar_repo.get_latest_filing_date()
-        )
+        latest_filed_date_str: str | None = self.edgar_repo.get_latest_filing_date()
 
         if latest_filed_date_str is None:
             return False
@@ -40,21 +38,14 @@ class EdgarService:
         return latest_filed_date.date() == datetime.now().date()
 
     def get_exclude_list(self) -> list[str]:
-        sql: str = (
-            f"SELECT link FROM {self.edgar_repo.filing_table}"
-        )
-    
+        sql: str = f"SELECT link FROM {self.edgar_repo.filing_table}"
+
         rows, _ = self.edgar_repo.select_raw(sql)
-    
-        exclude_list: list[str] = [
-            row[0]
-            for row in rows
-            if isinstance(row[0], str)
-        ]
+
+        exclude_list: list[str] = [row[0] for row in rows if isinstance(row[0], str)]
 
         return exclude_list
-        
-    
+
     def fetch_and_store_latest_forms(
         self,
         form_type: str = "4",
@@ -84,9 +75,7 @@ class EdgarService:
             form_type=form_type,
         )
 
-        new_form_links: list[str] = [
-            link for link in form_links if link not in exclude_set
-        ]
+        new_form_links: list[str] = [link for link in form_links if link not in exclude_set]
 
         if not new_form_links:
             self.logger.info("No new SEC forms found.")
@@ -103,7 +92,7 @@ class EdgarService:
 
         self.logger.info("Parsing and storing target forms.")
 
-        transactions: list[list[dict[str, Any]]] = []
+        transactions: list[dict[str, Any]] = []
         filings: list[dict[str, Any]] = []
 
         for form, link in zip(target_forms, new_form_links, strict=True):
@@ -112,27 +101,30 @@ class EdgarService:
                 link,
             )
 
-            transactions.append(parsed_form["transactions"])
-            filings.append(parsed_form["filing"])
+            filing = parsed_form["filing"]
+            form_transactions = parsed_form["transactions"]
 
-        transactions_df: pd.DataFrame = pd.DataFrame(
-            [
-                transaction
-                for form_transactions in transactions
-                for transaction in form_transactions
-            ]
-        )
+            filing_id = self.edgar_repo.insert(
+                table_name=self.edgar_repo.filing_table,
+                columns=list(filing.keys()),
+                values=tuple(filing.values()),
+            )
 
-        filings_df: pd.DataFrame = pd.DataFrame(filings)
+            if filing_id is None:
+                raise RuntimeError(f"Failed to insert filing: {link}")
+
+            for transaction in form_transactions:
+                transaction["filing_id"] = filing_id
+                transactions.append(transaction)
+
+            filings.append(filing)
+
+        transactions_df = pd.DataFrame(transactions)
+        filings_df = pd.DataFrame(filings)
 
         self.edgar_repo.insert_all_from_df(
             transactions_df,
             self.edgar_repo.insider_transaction_table,
-        )
-
-        self.edgar_repo.insert_all_from_df(
-            filings_df,
-            self.edgar_repo.filing_table,
         )
 
         return {
@@ -141,28 +133,15 @@ class EdgarService:
         }
 
     def retrieve_latest_transactions(self) -> pd.DataFrame:
-        latest_filing_date: str | None = (
-            self.edgar_repo.get_latest_filing_date()
-        )
+        latest_filing_date = self.edgar_repo.get_latest_filing_date()
 
         if latest_filing_date is None:
             self.logger.warning("No filing dates found in database.")
             return pd.DataFrame()
 
-        latest_transactions: list[tuple[Any, ...]] = (
-            self.edgar_repo.get_insider_transactions_by_filing_date(
-                latest_filing_date
-            )
-        )
+        rows, columns = self.edgar_repo.get_insider_transactions_by_filing_date(latest_filing_date)
 
-        if not latest_transactions:
-            self.logger.warning(
-                "No insider transactions found for filing date %s.",
-                latest_filing_date,
-            )
-            return pd.DataFrame()
-
-        df = pd.DataFrame(latest_transactions)
+        df = pd.DataFrame(rows, columns=columns)
 
         self.logger.info(
             "Retrieved %s insider transactions for filing date %s.",
@@ -173,7 +152,5 @@ class EdgarService:
         return df
 
     def close(self) -> None:
-            self.connection.close()
-            self.logger.info("Closed Edgar database connection.")
-    
-
+        self.connection.close()
+        self.logger.info("Closed Edgar database connection.")

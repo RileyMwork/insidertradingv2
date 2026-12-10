@@ -1,4 +1,3 @@
-
 import logging
 import sqlite3
 from collections.abc import Generator
@@ -89,12 +88,16 @@ class TestEdgarService:
         )
         self.connection.commit()
 
-    def test_already_entered_returns_false_when_latest_date_is_older(
-        self,
-    ) -> None:
-        result = self.service.already_entered()
+    def test_already_entered_returns_false_when_latest_date_is_older(self) -> None:
+        yesterday = (datetime.now().date() - pd.Timedelta(days=1)).isoformat()
 
-        assert result is False
+        filing_id, original_date = self.update_seeded_filing_date(yesterday)
+
+        try:
+            result = self.service.already_entered()
+            assert result is False
+        finally:
+            self.restore_seeded_filing_date(filing_id, original_date)
 
     def test_already_entered_returns_true_when_latest_date_is_today(
         self,
@@ -116,9 +119,7 @@ class TestEdgarService:
             f"SELECT link FROM {self.service.edgar_repo.filing_table}"
         )
 
-        expected_links = [
-            row[0] for row in rows if isinstance(row[0], str)
-        ]
+        expected_links = [row[0] for row in rows if isinstance(row[0], str)]
 
         actual_links = self.service.get_exclude_list()
 
@@ -138,32 +139,27 @@ class TestEdgarService:
                 result = self.service.fetch_and_store_latest_forms()
 
             assert result is None
-            assert (
-                "Latest filings already entered into the database."
-                in caplog.text
-            )
+            assert "Latest filings already entered into the database." in caplog.text
 
         finally:
             self.restore_seeded_filing_date(filing_id, original_date)
 
     def test_retrieve_latest_transactions_returns_dataframe(self) -> None:
-        latest_filing_date = (
-            self.service.edgar_repo.get_latest_filing_date()
-        )
+        latest_filing_date = self.service.edgar_repo.get_latest_filing_date()
 
         assert latest_filing_date is not None
 
-        expected_rows = (
+        expected_rows, columns = (
             self.service.edgar_repo.get_insider_transactions_by_filing_date(
                 latest_filing_date
             )
         )
 
         actual_df = self.service.retrieve_latest_transactions()
-        expected_df = pd.DataFrame(expected_rows)
+        expected_df = pd.DataFrame(expected_rows, columns=columns)
 
         pd.testing.assert_frame_equal(actual_df, expected_df)
-
+        
     def test_retrieve_latest_transactions_logs_success(
         self,
         caplog: pytest.LogCaptureFixture,
@@ -177,9 +173,7 @@ class TestEdgarService:
 
     def test_live_sec_endpoint_fetches_and_parses_form_four(self) -> None:
         # Fetch a real SEC daily index file.
-        index_file = self.service.fetch_index_files.get_latest_index_file(
-            max_days_back=7
-        )
+        index_file = self.service.fetch_index_files.get_latest_index_file(max_days_back=7)
 
         # Extract Form 4 links from the index.
         form_links = self.service.parse_index_files.extract_form_links(
@@ -190,9 +184,7 @@ class TestEdgarService:
         assert form_links, "No Form 4 links found in the SEC index."
 
         # Fetch the first Form 4 from the live SEC endpoint.
-        forms = self.service.fetch_target_forms.fetch_forms(
-            [form_links[0]]
-        )
+        forms = self.service.fetch_target_forms.fetch_forms([form_links[0]])
 
         assert len(forms) == 1
 
