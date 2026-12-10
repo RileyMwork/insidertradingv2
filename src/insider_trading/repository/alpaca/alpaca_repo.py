@@ -147,3 +147,6 @@ class AlpacaRepo(DbConnection):
 
     def delete_all(self, table_name: str) -> int:
         return self.delete_base.delete_all(table_name=table_name)
+    
+    def delete_by_client_order_id(self, table_name: str, client_order_id: str) -> int:
+        return self.delete_base.delete(table_name, ["client_order_id"], [client_order_id])

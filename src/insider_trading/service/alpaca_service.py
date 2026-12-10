@@ -499,6 +499,11 @@ class AlpacaService:
     def delete_all_from_pending_orders(self) -> None:
         self.alpaca_repo.delete_all(self.alpaca_repo.pending_order)
         self.logger.info("Deleted all pending orders.")
+        
+    def delete_by_client_order_id(self, table_name: str, client_order_id: str) -> int:
+        deleted = self.alpaca_repo.delete_by_client_order_id(table_name, client_order_id)
+        self.logger.info(f"Deleted {deleted} orders")
+        return deleted
 
     # ------------------------------------------------------------------
     # ORDER

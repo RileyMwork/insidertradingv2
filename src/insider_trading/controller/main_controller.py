@@ -53,116 +53,71 @@ class MainController:
         positions = self.alpaca_service.get_all_positions()
         positions_df = pd.DataFrame([asdict(position) for position in positions])
         return positions_df
-
-    def place_limit_order(
-        self,
-        ticker: str,
-        qty: str,
-        side: OrderSide,
-        time_in_force: TimeInForce,
-        limit_price: str,
-        client_order_id: str,
-    ) -> Order:
-        order = self.alpaca_service.place_limit_order(
-            ticker=ticker,
-            qty=qty,
-            side=side,
-            time_in_force=time_in_force,
-            limit_price=limit_price,
-            client_order_id=client_order_id,
-        )
-        return order
-
-    def place_limit_order_and_save(
-        self,
-        ticker: str,
-        qty: str,
-        side: OrderSide,
-        time_in_force: TimeInForce,
-        limit_price: str,
-    ) -> Order:
-
-        side_str = "buy" if side == OrderSide.BUY else "sell"
-
-        client_order_id_str = str(uuid.uuid4()) + side_str
+    
+    def place_limit_order(self, ticker: str, qty: str, side: OrderSide, time_in_force: TimeInForce, limit_price: str, entry: bool = True) -> Order:  # noqa: E501
+            unique_id = str(uuid.uuid4())
+            client_order_id = unique_id + "entry" if entry else "exit"
+            order = self.alpaca_service.place_limit_order(ticker, qty, side, time_in_force, limit_price, client_order_id)  # noqa: E501
+            self.alpaca_service.insert_order_into_pending_orders(order)
+            return order
+            
         
-        order = self.place_limit_order(
-            ticker=ticker,
-            qty=qty,
-            side=side,
-            time_in_force=time_in_force,
-            limit_price=limit_price,
-            client_order_id=client_order_id_str,
-        )
-
-        self.alpaca_service.insert_order_into_pending_orders(order)
-        
-        return order
-
-    def monitor_order_status(
+    def monitor_order_until_filled(
         self,
         order: Order,
-        poll_interval: float = 60,
-        max_retries: int = 10,
-    ) -> Order:
+        poll: int = 60,
+        max_retries: int = 30,
+    ) -> bool:
         retries = 0
-    
-        while retries < max_retries:
-            updated_order = self.alpaca_service.get_order(
-                order.client_order_id
+
+        while order.status not in ["filled", "canceled", "expired"] and retries < max_retries:
+            logging.info(
+                "Monitoring entry order %s. Status: %s. Attempt: %s/%s",
+                order.client_order_id,
+                order.status,
+                retries + 1,
+                max_retries,
             )
-    
-            if updated_order is None:
-                self.logger.warning(
-                    "Order %s was not found. Retry %s of %s.",
-                    order.client_order_id,
-                    retries + 1,
-                    max_retries,
-                )
-    
-            elif updated_order.status == "filled":
-                if updated_order.symbol is None:
-                    self.logger.error(
-                        "Filled order %s has no symbol.",
-                        updated_order.client_order_id,
-                    )
-                    return updated_order
-    
-                position = self.alpaca_service.get_position(
-                    updated_order.symbol
-                )
-    
-                if position is None:
-                    self.logger.warning(
-                        "No position found for filled order %s (%s).",
-                        updated_order.client_order_id,
-                        updated_order.symbol,
-                    )
-                else:
-                    self.alpaca_service.insert_position_into_active_positions(
-                        position,
-                        updated_order,
-                    )
-    
-                return updated_order
-    
-            elif updated_order.status in ["canceled", "rejected", "expired"]:
-                self.logger.warning(
-                    "Order %s ended with status %s.",
-                    updated_order.client_order_id,
-                    updated_order.status,
-                )
-                return updated_order
-    
-            time.sleep(poll_interval)
+
+            time.sleep(poll)
+
+            orders = self.alpaca_service.alpaca_order.get_orders(
+                order.symbol,
+                order.client_order_id,
+            )
+
+            if not orders:
+                logging.warning("Unable to find order %s", order.client_order_id)
+                retries += 1
+                continue
+
+            order = orders[0]
             retries += 1
-    
-        raise TimeoutError(
-            f"Order {order.client_order_id} did not reach a final "
-            f"status after {max_retries} retries."
+
+        if order.status == "filled":
+            logging.info("Entry order %s successfully filled.", order.client_order_id)
+            self.alpaca_service.delete_by_client_order_id(self.alpaca_service.alpaca_repo.pending_order, order.client_order_id)  # noqa: E501
+            position = self.alpaca_service.get_position(order.symbol if order.symbol else "")
+            self.alpaca_service.insert_position_into_active_positions(position, order)
+            self.alpaca_service.insert_position_into_position_history(position, order)
+            return True
+
+        logging.warning(
+            "Entry order %s did not fill. Final status: %s",
+            order.client_order_id,
+            order.status,
         )
 
-
+        return False
     
+    def monitor_active_positions(self) -> None:
+        positions = self.alpaca_service.get_all_positions()
 
-    
+        if len(positions) == 0:
+            logging.info("No active positions found. Clearing active positions table.")
+            self.alpaca_service.delete_all_from_active_positions()
+            
+    def update_account_history(self) -> Account:
+        account_info = self.alpaca_service.get_account_info()
+        self.alpaca_service.insert_account_info()
+        return account_info
