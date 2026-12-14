@@ -199,3 +199,55 @@ class TestParseIndexFiles:
 
         assert actual_links == [expected_link, expected_link]
         assert len(actual_links) == 2
+        
+    
+    def test_extract_form_links_from_master_idx(self) -> None:
+        index_file_text = (
+            "Description: Master Index of EDGAR Dissemination Feed\n"
+            "CIK|Company Name|Form Type|Date Filed|File Name\n"
+            "4977|AFLAC INC|4|20261120|"
+            "edgar/data/4977/0001104659-26-130427.txt\n"
+            "50725|GRIFFON CORP|4/A|20261120|"
+            "edgar/data/50725/0001628280-26-075300.txt\n"
+            "54476|EVERGY METRO, INC.|8-K|20261120|"
+            "edgar/data/54476/0001193125-26-470295.txt"
+        )
+    
+        actual_links = self.parser.extract_form_links(index_file_text)
+    
+        expected_links = [
+            f"{self.parser.base_url}edgar/data/4977/0001104659-26-130427.txt",
+        ]
+    
+        assert actual_links == expected_links
+    
+    
+    def test_extract_form_links_from_company_idx(self) -> None:
+        index_file_text = (
+            "Company Name                                                  Form Type   CIK\n"
+            "Date Filed  File Name\n"
+            f"{'ACADIA PHARMACEUTICALS INC':<62}"
+            f"{'4':<17}"
+            f"{'1070494':>12}"
+            f"{'20261211':>12}"
+            "edgar/data/1070494/0001996325-26-000003.txt\n"
+            f"{'ADVANCED DRAINAGE SYSTEMS, INC.':<62}"
+            f"{'4/A':<17}"
+            f"{'1046311':>12}"
+            f"{'20261211':>12}"
+            "edgar/data/1046311/0001046311-26-000099.txt\n"
+            f"{'ALPS ADVISORS INC':<62}"
+            f"{'8-K':<17}"
+            f"{'123456':>12}"
+            f"{'20261211':>12}"
+            "edgar/data/123456/0001234567-26-000001.txt"
+        )
+    
+        actual_links = self.parser.extract_form_links(index_file_text)
+    
+        expected_links = [
+            f"{self.parser.base_url}"
+            "edgar/data/1070494/0001996325-26-000003.txt",
+        ]
+    
+        assert actual_links == expected_links

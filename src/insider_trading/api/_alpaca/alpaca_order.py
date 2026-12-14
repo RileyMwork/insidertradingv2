@@ -3,9 +3,9 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from alpaca.trading.enums import OrderSide, TimeInForce
+from alpaca.trading.enums import OrderClass, OrderSide, TimeInForce
 from alpaca.trading.models import Order as AlpacaOrderModel
-from alpaca.trading.requests import LimitOrderRequest
+from alpaca.trading.requests import LimitOrderRequest, StopLossRequest, TakeProfitRequest
 
 from insider_trading.api._alpaca.alpaca_api_base import AlpacaApiBase
 from insider_trading.model._alpaca.order import Order
@@ -64,6 +64,59 @@ class AlpacaOrder(AlpacaApiBase):
         except Exception:
             self.logger.exception("Failed to submit limit order for %s", ticker)
             raise
+        
+    def bracket_order(
+            self,
+            ticker: str,
+            qty: str,
+            side: OrderSide,
+            time_in_force: TimeInForce,
+            limit_price: str,
+            take_profit_price: str,
+            stop_loss_price: str,
+            client_order_id: str | None = None,
+        ) -> Order:
+            self.logger.info(
+                "Submitting %s limit order for %s",
+                side,
+                ticker,
+            )
+    
+            try:
+                request = LimitOrderRequest(
+                symbol="AAPL",
+                qty=qty,
+                side=OrderSide.BUY,
+                time_in_force=time_in_force,
+                limit_price=limit_price,  
+                order_class=OrderClass.BRACKET,
+                take_profit=TakeProfitRequest(
+                    limit_price=float(take_profit_price)
+                ),
+                stop_loss=StopLossRequest(
+                    stop_price=float(stop_loss_price)
+                ),
+                client_order_id=client_order_id
+            )
+    
+                response = self.client.submit_order(request)
+    
+                if not isinstance(response, AlpacaOrderModel):
+                    raise TypeError("Expected an Alpaca Order object")
+    
+                converted_order = Order.from_alpaca(response)
+    
+                self.logger.info(
+                    "Successfully submitted order %s (client ID: %s)",
+                    converted_order.id,
+                    converted_order.client_order_id,
+                )
+    
+                return converted_order
+    
+            except Exception:
+                self.logger.exception("Failed to submit limit order for %s", ticker)
+                raise
 
     def get_orders(
         self,

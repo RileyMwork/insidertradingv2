@@ -63,14 +63,19 @@ class TestEdgarRepo:
 
         expected_rows, _ = self.edgar_repo.select_raw(
             f"""
-            SELECT it.*, f.*
+            SELECT
+                it.*,
+                f.id AS filing_record_id,
+                f.issuer_trading_symbol AS filing_issuer_trading_symbol
             FROM insider_transaction it
             JOIN filing f ON it.filing_id = f.id
             WHERE f.date_entered_into_db = '{filing_date}'
             """
         )
 
-        actual_rows = self.edgar_repo.get_insider_transactions_by_filing_date(filing_date)
+        actual_rows, _ = self.edgar_repo.get_insider_transactions_by_filing_date(
+            filing_date
+        )
 
         assert len(actual_rows) == 5
         assert actual_rows == expected_rows

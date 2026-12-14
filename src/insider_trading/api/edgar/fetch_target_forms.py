@@ -19,9 +19,9 @@ class FetchTargetForms(EdgarApiBase):
         exclude_set: set[str] = set(exclude_list or [])
 
         # Remove links that have already been fetched.
-        filtered_links: list[str] = [link for link in link_list if link not in exclude_set]
+        filtered_links = [link for link in link_list if link not in exclude_set]
 
-        total_forms: int = len(filtered_links)
+        total_forms = len(filtered_links)
 
         if total_forms == 0:
             self.logger.warning("No new SEC forms provided for fetching.")
@@ -34,7 +34,7 @@ class FetchTargetForms(EdgarApiBase):
             total_forms,
         )
 
-        forms: list[str] = self.fetch_all(filtered_links)
+        forms = self.fetch_all(filtered_links)
 
         elapsed_time = time.perf_counter() - start_time
         average_time: float = elapsed_time / total_forms

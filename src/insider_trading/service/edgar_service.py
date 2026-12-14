@@ -70,12 +70,12 @@ class EdgarService:
         )
 
         self.logger.info("Parsing index file for form links.")
-        form_links: list[str] = self.parse_index_files.extract_form_links(
+        form_links = self.parse_index_files.extract_form_links(
             index_file_content,
             form_type=form_type,
         )
 
-        new_form_links: list[str] = [link for link in form_links if link not in exclude_set]
+        new_form_links = [link for link in form_links if link not in exclude_set]
 
         if not new_form_links:
             self.logger.info("No new SEC forms found.")
@@ -86,7 +86,7 @@ class EdgarService:
             len(new_form_links),
         )
 
-        target_forms: list[str] = self.fetch_target_forms.fetch_forms(
+        target_forms = self.fetch_target_forms.fetch_forms(
             new_form_links,
         )
 

@@ -149,17 +149,15 @@ class TestEdgarService:
 
         assert latest_filing_date is not None
 
-        expected_rows, columns = (
-            self.service.edgar_repo.get_insider_transactions_by_filing_date(
-                latest_filing_date
-            )
+        expected_rows, columns = self.service.edgar_repo.get_insider_transactions_by_filing_date(
+            latest_filing_date
         )
 
         actual_df = self.service.retrieve_latest_transactions()
         expected_df = pd.DataFrame(expected_rows, columns=columns)
 
         pd.testing.assert_frame_equal(actual_df, expected_df)
-        
+
     def test_retrieve_latest_transactions_logs_success(
         self,
         caplog: pytest.LogCaptureFixture,

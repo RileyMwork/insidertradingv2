@@ -145,7 +145,7 @@ class FetchIndexFiles(EdgarApiBase):
 
         return self.fetch_index_files(urls)
 
-    def get_latest_index_file(self, max_days_back: int = 7) -> str:
+    def get_latest_index_file(self, max_days_back: int = 7) -> str:  # noqa: E501
         """
         Fetch the most recent available index file.
 
@@ -189,7 +189,7 @@ class FetchIndexFiles(EdgarApiBase):
                     "Attempting to fetch SEC index file for %s.",
                     target_date,
                 )
-
+            
                 index_file_content = self.fetch_index_file(url)
 
                 self.logger.info(
@@ -208,6 +208,26 @@ class FetchIndexFiles(EdgarApiBase):
                         target_date,
                     )
                     raise
+                
+                if (status_code == 403):
+                    url = (
+                                    f"{self.base_endpoint}"
+                                    f"{target_date.year}/QTR{quarter}/"
+                                    f"company.{target_date.strftime('%Y%m%d')}.idx"
+                                )
+                    self.logger.info(
+                        "Attempting to fetch SEC index file for %s.",
+                        target_date,
+                    )
+                
+                    index_file_content = self.fetch_index_file(url)
+    
+                    self.logger.info(
+                        "Successfully fetched SEC index file for %s.",
+                        target_date,
+                    )
+    
+                    return index_file_content
 
                 self.logger.warning(
                     "SEC index file request for %s returned HTTP %s. Trying an earlier date.",
