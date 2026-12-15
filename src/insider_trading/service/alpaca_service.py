@@ -128,11 +128,11 @@ class AlpacaService:
         "pending_reg_taf_fees",
     ]
 
-    def __init__(self, api_key: str, secret_key: str) -> None:
-        self.alpaca_account = AlpacaAccount(api_key, secret_key)
-        self.alpaca_asset = AlpacaAsset(api_key, secret_key)
-        self.alpaca_position = AlpacaPosition(api_key, secret_key)
-        self.alpaca_order = AlpacaOrder(api_key, secret_key)
+    def __init__(self, api_key: str, secret_key: str, paper: bool = True) -> None:
+        self.alpaca_account = AlpacaAccount(api_key, secret_key, paper)
+        self.alpaca_asset = AlpacaAsset(api_key, secret_key, paper)
+        self.alpaca_position = AlpacaPosition(api_key, secret_key, paper)
+        self.alpaca_order = AlpacaOrder(api_key, secret_key, paper)
         self.alpaca_market_data = AlpacaMarketData(api_key, secret_key)
 
         self.connection = DbConnection().connect()
@@ -515,6 +515,34 @@ class AlpacaService:
             ticker,
         )
 
+        return order
+    
+    def place_bracket_order(self, 
+                ticker: str,
+                qty: str,
+                side: OrderSide,
+                time_in_force: TimeInForce,
+                limit_price: str,
+                take_profit_price: str,
+                stop_loss_price: str,
+                client_order_id: str | None = None,
+            ) -> Order:
+        order = self.alpaca_order.bracket_order(
+                    ticker=ticker,
+                    qty=qty,
+                    side=side,
+                    time_in_force=time_in_force,
+                    limit_price=limit_price,
+                    take_profit_price=take_profit_price,
+                    stop_loss_price=stop_loss_price,
+                    client_order_id=client_order_id,)
+        
+        self.logger.info(
+                    "Placed bracket order %s for %s",
+                    client_order_id,
+                    ticker,
+                )
+        self.logger.info(f"SIDE: {side}    |    LIMIT PRICE: {limit_price}   |   TAKE PROFIT PRICE: {take_profit_price}  |   STOP LOSS PRICE: {stop_loss_price}")  # noqa: E501
         return order
 
     def delete_active_position_by_symbol(self, symbol: str) -> None:

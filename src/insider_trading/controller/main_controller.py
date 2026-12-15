@@ -16,8 +16,8 @@ from insider_trading.service.edgar_service import EdgarService
 
 
 class MainController:
-    def __init__(self, alpaca_api_key: str, alpaca_secret_key: str) -> None:
-        self.alpaca_service = AlpacaService(api_key=alpaca_api_key, secret_key=alpaca_secret_key)
+    def __init__(self, alpaca_api_key: str, alpaca_secret_key: str, paper: bool = True) -> None:
+        self.alpaca_service = AlpacaService(alpaca_api_key, alpaca_secret_key, paper)
         self.edgar_service = EdgarService()
         self.logger = logging.getLogger(__name__)
 
@@ -98,6 +98,25 @@ class MainController:
         )  # noqa: E501
         self.alpaca_service.insert_order_into_pending_orders(order)
         return order
+    
+    def place_bracket_order(
+            self,
+            ticker: str,
+            qty: str,
+            side: OrderSide,
+            time_in_force: TimeInForce,
+            limit_price: str,
+            take_profit_price: str,
+            stop_loss_price: str,
+            unique_id: str,
+            entry: bool = True,
+        ) -> Order:  # noqa: E501
+            client_order_id = unique_id + ("_entry" if entry else "_exit")
+            order = self.alpaca_service.place_bracket_order(
+                ticker, qty, side, time_in_force, limit_price, take_profit_price, stop_loss_price, client_order_id  # noqa: E501
+            )  # noqa: E501
+            self.alpaca_service.insert_order_into_pending_orders(order)
+            return order
 
     def monitor_order_until_filled(
         self,
