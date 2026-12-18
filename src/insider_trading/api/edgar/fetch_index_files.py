@@ -145,108 +145,178 @@ class FetchIndexFiles(EdgarApiBase):
 
         return self.fetch_index_files(urls)
 
-    def get_latest_index_file(self, max_days_back: int = 7) -> str:  # noqa: E501
-        """
-        Fetch the most recent available index file.
+    # def get_latest_index_file(self, max_days_back: int = 7) -> str:  # noqa: E501
+    #     """
+    #     Fetch the most recent available index file.
 
-        Starts with today's date and works backward, skipping weekends.
+    #     Starts with today's date and works backward, skipping weekends.
+    #     """
+    #     if max_days_back < 0:
+    #         self.logger.error(
+    #             "Invalid max_days_back value: %s",
+    #             max_days_back,
+    #         )
+    #         raise ValueError("max_days_back cannot be negative")
+
+    #     current_date = date.today()
+    #     last_error: requests.HTTPError | None = None
+
+    #     self.logger.info(
+    #         "Searching for the latest SEC index file within the last %s days.",
+    #         max_days_back,
+    #     )
+
+    #     for days_back in range(max_days_back + 1):
+    #         target_date = current_date - timedelta(days=days_back)
+
+    #         if target_date.weekday() >= 5:
+    #             self.logger.debug(
+    #                 "Skipping %s because it falls on a weekend.",
+    #                 target_date,
+    #             )
+    #             continue
+
+    #         quarter = (target_date.month - 1) // 3 + 1
+
+    #         url = (
+    #             f"{self.base_endpoint}"
+    #             f"{target_date.year}/QTR{quarter}/"
+    #             f"master.{target_date.strftime('%Y%m%d')}.idx"
+    #         )
+
+    #         try:
+    #             self.logger.info(
+    #                 "Attempting to fetch SEC index file for %s.",
+    #                 target_date,
+    #             )
+            
+    #             index_file_content = self.fetch_index_file(url)
+
+    #             self.logger.info(
+    #                 "Successfully fetched SEC index file for %s.",
+    #                 target_date,
+    #             )
+
+    #             return index_file_content
+
+    #         except requests.HTTPError as error:
+    #             status_code = error.response.status_code if error.response is not None else None
+
+    #             if status_code not in (403, 404):
+    #                 self.logger.exception(
+    #                     "Unexpected HTTP error while fetching index file for %s.",
+    #                     target_date,
+    #                 )
+    #                 raise
+                
+    #             if (status_code == 403):
+    #                 url = (
+    #                                 f"{self.base_endpoint}"
+    #                                 f"{target_date.year}/QTR{quarter}/"
+    #                                 f"company.{target_date.strftime('%Y%m%d')}.idx"
+    #                             )
+    #                 self.logger.info(
+    #                     "Attempting to fetch SEC index file for %s.",
+    #                     target_date,
+    #                 )
+                
+    #                 index_file_content = self.fetch_index_file(url)
+    
+    #                 self.logger.info(
+    #                     "Successfully fetched SEC index file for %s.",
+    #                     target_date,
+    #                 )
+    
+    #                 return index_file_content
+
+    #             self.logger.warning(
+    #                 "SEC index file request for %s returned HTTP %s. Trying an earlier date.",
+    #                 target_date,
+    #                 status_code,
+    #             )
+
+    #             last_error = error
+
+    #     if last_error is not None:
+    #         self.logger.error(
+    #             "No accessible SEC index file found within the last %s days.",
+    #             max_days_back,
+    #         )
+    #         raise last_error
+
+    #     self.logger.error(
+    #         "No SEC index file found within the last %s days.",
+    #         max_days_back,
+    #     )
+
+    #     raise FileNotFoundError(f"No index file found within the last {max_days_back} days.")
+    
+    
+    def get_latest_index_file(self, max_days_back: int = 7) -> str:
+        """
+        Fetch the most recent available master index file.
+    
+        Starts with today's date and works backward, skipping weekends,
+        until a valid index file is found.
         """
         if max_days_back < 0:
-            self.logger.error(
-                "Invalid max_days_back value: %s",
-                max_days_back,
-            )
             raise ValueError("max_days_back cannot be negative")
-
+    
         current_date = date.today()
         last_error: requests.HTTPError | None = None
-
-        self.logger.info(
-            "Searching for the latest SEC index file within the last %s days.",
-            max_days_back,
-        )
-
+    
         for days_back in range(max_days_back + 1):
             target_date = current_date - timedelta(days=days_back)
-
+    
             if target_date.weekday() >= 5:
-                self.logger.debug(
-                    "Skipping %s because it falls on a weekend.",
-                    target_date,
-                )
                 continue
-
+            
             quarter = (target_date.month - 1) // 3 + 1
-
+    
             url = (
                 f"{self.base_endpoint}"
                 f"{target_date.year}/QTR{quarter}/"
                 f"master.{target_date.strftime('%Y%m%d')}.idx"
             )
-
+    
             try:
                 self.logger.info(
-                    "Attempting to fetch SEC index file for %s.",
+                    "Attempting SEC master index for %s.",
                     target_date,
                 )
-            
+    
                 index_file_content = self.fetch_index_file(url)
-
+    
                 self.logger.info(
-                    "Successfully fetched SEC index file for %s.",
+                    "Successfully retrieved SEC master index for %s.",
                     target_date,
                 )
-
+    
                 return index_file_content
-
+    
             except requests.HTTPError as error:
-                status_code = error.response.status_code if error.response is not None else None
-
-                if status_code not in (403, 404):
-                    self.logger.exception(
-                        "Unexpected HTTP error while fetching index file for %s.",
-                        target_date,
-                    )
-                    raise
-                
-                if (status_code == 403):
-                    url = (
-                                    f"{self.base_endpoint}"
-                                    f"{target_date.year}/QTR{quarter}/"
-                                    f"company.{target_date.strftime('%Y%m%d')}.idx"
-                                )
-                    self.logger.info(
-                        "Attempting to fetch SEC index file for %s.",
-                        target_date,
-                    )
-                
-                    index_file_content = self.fetch_index_file(url)
-    
-                    self.logger.info(
-                        "Successfully fetched SEC index file for %s.",
-                        target_date,
-                    )
-    
-                    return index_file_content
-
-                self.logger.warning(
-                    "SEC index file request for %s returned HTTP %s. Trying an earlier date.",
-                    target_date,
-                    status_code,
+                status_code = (
+                    error.response.status_code
+                    if error.response is not None
+                    else None
                 )
-
+    
                 last_error = error
-
+    
+                if status_code in (403, 404):
+                    self.logger.warning(
+                        "Master index unavailable for %s (HTTP %s). Trying previous day.",
+                        target_date,
+                        status_code,
+                    )
+                    continue
+                
+                raise
+            
         if last_error is not None:
-            self.logger.error(
-                "No accessible SEC index file found within the last %s days.",
-                max_days_back,
-            )
             raise last_error
-
-        self.logger.error(
-            "No SEC index file found within the last %s days.",
-            max_days_back,
+    
+        raise FileNotFoundError(
+            f"No SEC master index found within the last {max_days_back} days."
         )
 
-        raise FileNotFoundError(f"No index file found within the last {max_days_back} days.")

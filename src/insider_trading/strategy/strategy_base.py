@@ -16,7 +16,3 @@ class StrategyBase:
         if not api_key_1 or not api_secret_1:                     
             raise ValueError("Missing Alpaca API credentials")
         self.account_1 = MainController(api_key_1, api_secret_1, True)
-
-# controller.delete_pending_orders()
-# controller.delete_active_positions()
-# controller.update_account_history()

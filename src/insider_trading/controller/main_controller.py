@@ -109,11 +109,10 @@ class MainController:
             take_profit_price: str,
             stop_loss_price: str,
             unique_id: str,
-            entry: bool = True,
         ) -> Order:  # noqa: E501
-            client_order_id = unique_id + ("_entry" if entry else "_exit")
+            # client_order_id = unique_id + ("_entry" if entry else "_exit")
             order = self.alpaca_service.place_bracket_order(
-                ticker, qty, side, time_in_force, limit_price, take_profit_price, stop_loss_price, client_order_id  # noqa: E501
+                ticker, qty, side, time_in_force, limit_price, take_profit_price, stop_loss_price, unique_id  # noqa: E501
             )  # noqa: E501
             self.alpaca_service.insert_order_into_pending_orders(order)
             return order

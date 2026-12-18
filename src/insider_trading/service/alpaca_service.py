@@ -319,6 +319,7 @@ class AlpacaService:
         )
 
     def delete_all_from_active_positions(self) -> None:
+        self.alpaca_order.client.close_all_positions()
         self.alpaca_repo.delete_all(self.alpaca_repo.active_position)
         self.logger.info("Deleted all active positions.")
 
