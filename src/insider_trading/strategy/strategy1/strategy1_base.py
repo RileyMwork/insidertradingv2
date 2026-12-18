@@ -4,9 +4,12 @@ from decimal import Decimal
 
 from alpaca.trading import OrderSide, TimeInForce
 
+from insider_trading.infrastructure.logging_config import configure_logging
 from insider_trading.model._alpaca.order import Order
 from insider_trading.model._alpaca.quote import Quote
 from insider_trading.strategy.strategy_base import StrategyBase
+
+configure_logging()
 
 
 class Strategy1Base(StrategyBase):
@@ -24,22 +27,37 @@ class Strategy1Base(StrategyBase):
                 ascending=[False, True],                                            
             )                                                                       
         )                                                                           
-        top_row = counts.iloc[0]                                                    
+        top_row = counts.iloc[0]                                           
         top_symbol = top_row["issuer_trading_symbol"]                               
         top_transaction_code = top_row["transaction_code"]      
+        
+        self.logger.info(
+                            f"Top traded symbol: {top_symbol}   |   Transaction code: {top_transaction_code}"  # noqa: E501
+                        )         
         
         return {"top_symbol": top_symbol, "top_transaction_code": top_transaction_code}
     
     def get_quote(self, symbol:str) -> Quote:
         quote = self.account_1.get_latest_stock_quote(symbol)
+        self.logger.info(
+                            f"Ask Price for {symbol}: {quote.ask_price}    |    Bid Price for {symbol}: {quote.bid_price}"  # noqa: E501
+                        )    
         return quote
     
     def get_limit_price_from_quote(self, quote: Quote, transaction_code: str) -> str:
         if transaction_code == "P":
-            return str(quote.ask_price)
+            limit_price = str(quote.ask_price)
+            self.logger.info(
+                                f"Limit Price for transaction code {transaction_code}: {limit_price}"  # noqa: E501
+                            )    
+            return limit_price
         elif transaction_code == "S":
-            return str(quote.bid_price)
-
+            limit_price = str(quote.bid_price)
+            self.logger.info(
+                                f"Limit Price for transaction code {transaction_code}: {limit_price}"  # noqa: E501
+                            )    
+            return limit_price
+        
         raise ValueError(f"Unsupported transaction code: {transaction_code}")
     
     def get_take_profit(
@@ -58,7 +76,11 @@ class Strategy1Base(StrategyBase):
         else:
             raise ValueError(f"Unsupported transaction code: {transaction_code}")
 
-        return str(target_price.quantize(Decimal("0.01")))
+        target_price_quantized = str(target_price.quantize(Decimal("0.01")))
+        self.logger.info(
+                            f"Take Profit for limit price {limit_price} and transaction code {transaction_code} with take profit percent {take_profit_percent}: {target_price_quantized}"  # noqa: E501
+                        )    
+        return target_price_quantized
     
     def get_stop_loss(
             self,
@@ -75,8 +97,14 @@ class Strategy1Base(StrategyBase):
                 target_price = entry_price * (Decimal("1") + stop_loss)
             else:
                 raise ValueError(f"Unsupported transaction code: {transaction_code}")
+
+            target_price_quantized = str(target_price.quantize(Decimal("0.01")))    
+            
+            self.logger.info(
+                                f"Stop Loss for limit price {limit_price} and transaction code {transaction_code} with stop loss percent {stop_loss_percent}: {target_price_quantized}"  # noqa: E501
+                            )   
     
-            return str(target_price.quantize(Decimal("0.01")))
+            return target_price_quantized
         
     def get_qty(
         self,
@@ -102,7 +130,11 @@ class Strategy1Base(StrategyBase):
         if not Decimal("0") < equity_per_trade_percent <= Decimal("100"):
             raise ValueError("Equity percentage must be between 0 and 100.")
 
-        return str(math.floor(equity_per_trade / price))
+        qty = str(math.floor(equity_per_trade / price))
+        self.logger.info(
+                            f"Qty for equity {account.equity} and transaction code {transaction_code} with equity per trade percent: {equity_per_trade}"  # noqa: E501
+                        ) 
+        return qty
     
     def get_side(self, transaction_code: str) -> OrderSide:
         if transaction_code == "P":
