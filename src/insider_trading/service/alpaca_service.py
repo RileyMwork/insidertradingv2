@@ -491,6 +491,30 @@ class AlpacaService:
     # ------------------------------------------------------------------
     # ORDER
     # ------------------------------------------------------------------
+    
+    def place_market_order(
+            self,
+            ticker: str,
+            qty: str,
+            side: OrderSide,
+            time_in_force: TimeInForce,
+            client_order_id: str,
+        ) -> Order:
+            order = self.alpaca_order.market_order(
+                ticker=ticker,
+                qty=qty,
+                side=side,
+                time_in_force=time_in_force,
+                client_order_id=client_order_id,
+            )
+    
+            self.logger.info(
+                "Placed market order %s for %s.",
+                client_order_id,
+                ticker,
+            )
+    
+            return order
 
     def place_limit_order(
         self,
@@ -517,6 +541,34 @@ class AlpacaService:
         )
 
         return order
+    
+    def place_oco_order(
+            self,
+            ticker: str,
+            qty: str,
+            side: OrderSide,
+            time_in_force: TimeInForce,
+            take_profit_price: str,
+            stop_loss_price: str,
+            client_order_id: str,
+        ) -> Order:
+            order = self.alpaca_order.oco_order(
+                ticker=ticker,
+                qty=qty,
+                side=side,
+                time_in_force=time_in_force,
+                take_profit_price=take_profit_price,
+                stop_loss_price=stop_loss_price,
+                client_order_id=client_order_id,
+            )
+    
+            self.logger.info(
+                "Placed oco order %s for %s.",
+                client_order_id,
+                ticker,
+            )
+    
+            return order
     
     def place_bracket_order(self, 
                 ticker: str,
