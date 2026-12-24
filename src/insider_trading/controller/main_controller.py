@@ -59,6 +59,9 @@ class MainController:
         quote = self.alpaca_service.get_latest_stock_quote(symbol)
         return quote
 
+    def get_latest_trade_price(self, symbol: str) -> Decimal:
+        return self.alpaca_service.get_latest_trade_price(symbol)
+
     def get_account_info(self) -> Account:
         account_info = self.alpaca_service.get_account_info()
         return account_info

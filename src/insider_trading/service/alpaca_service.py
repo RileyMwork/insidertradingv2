@@ -564,6 +564,9 @@ class AlpacaService:
             cursor.rowcount,
             symbol,
         )
+        
+    def get_latest_trade_price(self, symbol: str) -> Decimal:
+        return self.alpaca_market_data.get_latest_trade_price(symbol)
 
     # ------------------------------------------------------------------
     # Cleanup

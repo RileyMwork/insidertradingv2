@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from alpaca.data.historical import StockHistoricalDataClient
 from alpaca.data.models import Quote as AlpacaQuoteModel
-from alpaca.data.requests import StockLatestQuoteRequest
+from alpaca.data.requests import StockLatestQuoteRequest, StockLatestTradeRequest
 
 from insider_trading.model._alpaca.quote import Quote
 
@@ -52,6 +52,22 @@ class AlpacaMarketData:
                 symbol,
             )
             raise
+    
+    def get_latest_trade_price(self, symbol: str) -> Decimal:
+        request = StockLatestTradeRequest(
+        symbol_or_symbols=symbol,
+        )
+
+        trades = self.client.get_stock_latest_trade(request)
+        latest_trade = trades[symbol]
+
+        current_price = Decimal(str(latest_trade.price))  # noqa: F821
+        self.logger.info(
+                "Latest Trade Price for %s: %f",
+                symbol,
+                current_price
+            )
+        return current_price
 
     def get_timestamp(self, symbol: str) -> datetime:
         return self.get_latest_stock_quote(symbol).timestamp
