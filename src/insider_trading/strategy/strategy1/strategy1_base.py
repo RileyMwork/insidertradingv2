@@ -44,6 +44,10 @@ class Strategy1Base(StrategyBase):
                         )    
         return quote
     
+    def get_latest_trade_price(self, symbol: str) -> Decimal:
+        return self.account_1.get_latest_trade_price(symbol)
+        
+    
     def get_limit_price_from_quote(self, quote: Quote, transaction_code: str) -> str:
         if transaction_code == "P":
             limit_price = str(quote.ask_price)
@@ -136,6 +140,29 @@ class Strategy1Base(StrategyBase):
                         ) 
         return qty
     
+    def get_qty_from_latest_trade_price(
+            self,
+            equity_per_trade_percent: Decimal,
+            latest_trade_price: Decimal,
+            transaction_code: str,
+        ) -> str:
+            account = self.account_1.get_account_info()
+    
+            equity_percent = equity_per_trade_percent / Decimal("100")
+            equity_per_trade = Decimal(str(account.equity)) * equity_percent
+    
+            if latest_trade_price <= 0:
+                raise ValueError("Quote price must be greater than zero.")
+    
+            if not Decimal("0") < equity_per_trade_percent <= Decimal("100"):
+                raise ValueError("Equity percentage must be between 0 and 100.")
+    
+            qty = str(math.floor(equity_per_trade / Decimal(latest_trade_price)))
+            self.logger.info(
+                                f"Qty for equity {account.equity} and transaction code {transaction_code} with equity per trade percent: {equity_per_trade}"  # noqa: E501
+                            ) 
+            return qty
+    
     def get_side(self, transaction_code: str) -> OrderSide:
         if transaction_code == "P":
             return OrderSide.BUY
@@ -168,13 +195,46 @@ class Strategy1Base(StrategyBase):
         
         return order
     
+    def place_market_order(self) -> Order:
+        transaction_info = self.get_latest_transaction_info()
+        symbol = transaction_info["top_symbol"]
+        transaction_code = transaction_info["top_transaction_code"]
         
+        side = self.get_side(transaction_code)
+        
+        latest_trade_price = self.get_latest_trade_price(symbol)
+        qty = self.get_qty_from_latest_trade_price(Decimal("50"), latest_trade_price, transaction_code)  # noqa: E501
+        unique_id = self.account_1.get_unique_id() + "_market"
+        order = self.account_1.place_market_order(symbol, qty, side, TimeInForce.DAY, unique_id)
+        return order
+    
+    def place_oco_order(self, entry_order: Order) -> Order:
+        symbol = entry_order.symbol
+        
+        if entry_order.side == "buy":
+            transaction_code = "S"
+        elif entry_order.side == "sell":
+            transaction_code = "P"
+        else:
+            raise ValueError("Incorrect or non existent entry order side")
+        
+        side = self.get_side(transaction_code)
+        
+        take_profit_price = self.get_take_profit(str(entry_order.filled_avg_price), transaction_code, Decimal("2"))  # noqa: E501
+        stop_loss_price = self.get_stop_loss(str(entry_order.filled_avg_price), transaction_code, Decimal("0.75"))  # noqa: E501
+        qty = entry_order.filled_qty
+        unique_id = self.account_1.get_unique_id() + "_oco"
+        order = self.account_1.place_oco_order(symbol if symbol else "", str(qty), side, TimeInForce.DAY, take_profit_price, stop_loss_price, unique_id)  # noqa: E501
+        return order
         
         
 strategy_1_base = Strategy1Base()
 
-bracket_order = strategy_1_base.place_bracket_order()
+market_entry_order = strategy_1_base.place_market_order()
 
-print(bracket_order)
+is_market_order_filled = strategy_1_base.account_1.monitor_order_until_filled(market_entry_order)
 
+if is_market_order_filled:
+    oco_order = strategy_1_base.place_oco_order(market_entry_order)
+    oco_order_filled = strategy_1_base.account_1.monitor_oco_order_until_filled(oco_order)
 
