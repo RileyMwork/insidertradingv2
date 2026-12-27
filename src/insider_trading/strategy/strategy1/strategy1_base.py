@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from alpaca.trading import OrderSide, TimeInForce
 
+from insider_trading.controller.main_controller import MainController
 from insider_trading.infrastructure.logging_config import configure_logging
 from insider_trading.model._alpaca.order import Order
 from insider_trading.model._alpaca.quote import Quote
@@ -13,12 +14,14 @@ configure_logging()
 
 
 class Strategy1Base(StrategyBase):
-    def __init__(self) -> None:
+    def __init__(self, account: MainController) -> None:
         super().__init__()
         self.logger = logging.getLogger(__name__)
+        self.account = account
+        
     
     def get_latest_transaction_info(self) -> dict[str, str]:
-        transactions = self.account_1.get_latest_insider_transactions()                 
+        transactions = self.account.get_latest_insider_transactions()                 
         counts = (                                                                  
             transactions.value_counts(["issuer_trading_symbol", "transaction_code"])
             .reset_index(name="count")                                              
@@ -38,14 +41,14 @@ class Strategy1Base(StrategyBase):
         return {"top_symbol": top_symbol, "top_transaction_code": top_transaction_code}
     
     def get_quote(self, symbol:str) -> Quote:
-        quote = self.account_1.get_latest_stock_quote(symbol)
+        quote = self.account.get_latest_stock_quote(symbol)
         self.logger.info(
                             f"Ask Price for {symbol}: {quote.ask_price}    |    Bid Price for {symbol}: {quote.bid_price}"  # noqa: E501
                         )    
         return quote
     
     def get_latest_trade_price(self, symbol: str) -> Decimal:
-        return self.account_1.get_latest_trade_price(symbol)
+        return self.account.get_latest_trade_price(symbol)
         
     
     def get_limit_price_from_quote(self, quote: Quote, transaction_code: str) -> str:
@@ -116,7 +119,7 @@ class Strategy1Base(StrategyBase):
         quote: Quote,
         transaction_code: str,
     ) -> str:
-        account = self.account_1.get_account_info()
+        account = self.account.get_account_info()
 
         equity_percent = equity_per_trade_percent / Decimal("100")
         equity_per_trade = Decimal(str(account.equity)) * equity_percent
@@ -146,7 +149,7 @@ class Strategy1Base(StrategyBase):
             latest_trade_price: Decimal,
             transaction_code: str,
         ) -> str:
-            account = self.account_1.get_account_info()
+            account = self.account.get_account_info()
     
             equity_percent = equity_per_trade_percent / Decimal("100")
             equity_per_trade = Decimal(str(account.equity)) * equity_percent
@@ -189,9 +192,9 @@ class Strategy1Base(StrategyBase):
         take_profit = self.get_take_profit(limit_price, transaction_code, Decimal("2"))
         stop_loss = self.get_stop_loss(limit_price, transaction_code, Decimal("0.75"))
         
-        unique_id = self.account_1.get_unique_id() + "_bracket"
+        unique_id = self.account.get_unique_id() + "_bracket"
             
-        order = self.account_1.place_bracket_order(symbol, qty, side, TimeInForce.DAY, limit_price, take_profit, stop_loss, unique_id)  # noqa: E501
+        order = self.account.place_bracket_order(symbol, qty, side, TimeInForce.DAY, limit_price, take_profit, stop_loss, unique_id)  # noqa: E501
         
         return order
     
@@ -204,8 +207,8 @@ class Strategy1Base(StrategyBase):
         
         latest_trade_price = self.get_latest_trade_price(symbol)
         qty = self.get_qty_from_latest_trade_price(Decimal("50"), latest_trade_price, transaction_code)  # noqa: E501
-        unique_id = self.account_1.get_unique_id() + "_market"
-        order = self.account_1.place_market_order(symbol, qty, side, TimeInForce.DAY, unique_id)
+        unique_id = self.account.get_unique_id() + "_market"
+        order = self.account.place_market_order(symbol, qty, side, TimeInForce.DAY, unique_id)
         return order
     
     def place_oco_order(self, entry_order: Order) -> Order:
@@ -223,18 +226,30 @@ class Strategy1Base(StrategyBase):
         take_profit_price = self.get_take_profit(str(entry_order.filled_avg_price), transaction_code, Decimal("2"))  # noqa: E501
         stop_loss_price = self.get_stop_loss(str(entry_order.filled_avg_price), transaction_code, Decimal("0.75"))  # noqa: E501
         qty = entry_order.filled_qty
-        unique_id = self.account_1.get_unique_id() + "_oco"
-        order = self.account_1.place_oco_order(symbol if symbol else "", str(qty), side, TimeInForce.DAY, take_profit_price, stop_loss_price, unique_id)  # noqa: E501
+        unique_id = self.account.get_unique_id() + "_oco"
+        order = self.account.place_oco_order(symbol if symbol else "", str(qty), side, TimeInForce.DAY, take_profit_price, stop_loss_price, unique_id)  # noqa: E501
         return order
         
         
-strategy_1_base = Strategy1Base()
+    def execute_strategy_1(self) -> bool:
+        market_entry_order = self.place_market_order()
 
-market_entry_order = strategy_1_base.place_market_order()
+        is_market_order_filled = self.account.monitor_order_until_filled(market_entry_order)
 
-is_market_order_filled = strategy_1_base.account_1.monitor_order_until_filled(market_entry_order)
+        if is_market_order_filled:
+            oco_order = self.place_oco_order(market_entry_order)
+            oco_order_filled = self.account.monitor_oco_order_until_filled(oco_order)
+            return oco_order_filled
+        return False
+        
+# strategy_base = StrategyBase()        
+# strategy_1_base = Strategy1Base(strategy_base.account_1)
 
-if is_market_order_filled:
-    oco_order = strategy_1_base.place_oco_order(market_entry_order)
-    oco_order_filled = strategy_1_base.account_1.monitor_oco_order_until_filled(oco_order)
+# market_entry_order = strategy_1_base.place_market_order()
+
+# is_market_order_filled = strategy_1_base.account.monitor_order_until_filled(market_entry_order)
+
+# if is_market_order_filled:
+#     oco_order = strategy_1_base.place_oco_order(market_entry_order)
+#     oco_order_filled = strategy_1_base.account.monitor_oco_order_until_filled(oco_order)
 
