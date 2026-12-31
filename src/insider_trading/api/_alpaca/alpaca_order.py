@@ -112,6 +112,11 @@ class AlpacaOrder(AlpacaApiBase):
                     converted_order.id,
                     converted_order.client_order_id,
                 )
+                self.logger.info(
+                    "Stop Loss: %s  |   Take Profit: %s",
+                    stop_loss_price,
+                    take_profit_price
+                )
     
                 return converted_order
     

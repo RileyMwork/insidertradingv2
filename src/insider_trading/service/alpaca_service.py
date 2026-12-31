@@ -513,7 +513,6 @@ class AlpacaService:
                 client_order_id,
                 ticker,
             )
-    
             return order
 
     def place_limit_order(

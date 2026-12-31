@@ -212,44 +212,58 @@ class Strategy1Base(StrategyBase):
         return order
     
     def place_oco_order(self, entry_order: Order) -> Order:
+        if entry_order.symbol is None:
+            raise ValueError("Entry order has no symbol.")
+    
         symbol = entry_order.symbol
-        
-        if entry_order.side == "buy":
-            transaction_code = "S"
-        elif entry_order.side == "sell":
-            transaction_code = "P"
+    
+        if entry_order.side == OrderSide.BUY:
+            transaction_code = "P"  # Long position
+            exit_side = OrderSide.SELL
+    
+        elif entry_order.side == OrderSide.SELL:
+            transaction_code = "S"  # Short position
+            exit_side = OrderSide.BUY
+    
         else:
-            raise ValueError("Incorrect or non existent entry order side")
-        
-        side = self.get_side(transaction_code)
-        
-        take_profit_price = self.get_take_profit(str(entry_order.filled_avg_price), transaction_code, Decimal("2"))  # noqa: E501
-        stop_loss_price = self.get_stop_loss(str(entry_order.filled_avg_price), transaction_code, Decimal("0.75"))  # noqa: E501
-        qty = entry_order.filled_qty
+            raise ValueError("Incorrect or non-existent entry order side")
+    
+        if entry_order.filled_avg_price is None:
+            raise ValueError("Entry order has no average filled price.")
+    
+        take_profit_price = self.get_take_profit(
+            str(entry_order.filled_avg_price),
+            transaction_code,
+            Decimal("2.0"),
+        )
+    
+        stop_loss_price = self.get_stop_loss(
+            str(entry_order.filled_avg_price),
+            transaction_code,
+            Decimal("0.75"),
+        )
+    
         unique_id = self.account.get_unique_id() + "_oco"
-        order = self.account.place_oco_order(symbol if symbol else "", str(qty), side, TimeInForce.DAY, take_profit_price, stop_loss_price, unique_id)  # noqa: E501
-        return order
+    
+        return self.account.place_oco_order(
+            symbol,
+            str(entry_order.filled_qty),
+            exit_side,
+            TimeInForce.DAY,
+            take_profit_price,
+            stop_loss_price,
+            unique_id,
+        )
         
         
     def execute_strategy_1(self) -> bool:
         market_entry_order = self.place_market_order()
 
-        is_market_order_filled = self.account.monitor_order_until_filled(market_entry_order)
+        market_order_filled = self.account.monitor_order_until_filled(market_entry_order)
 
-        if is_market_order_filled:
-            oco_order = self.place_oco_order(market_entry_order)
+        if market_order_filled.filled_avg_price is not None:
+            oco_order = self.place_oco_order(market_order_filled)
             oco_order_filled = self.account.monitor_oco_order_until_filled(oco_order)
             return oco_order_filled
         return False
-        
-# strategy_base = StrategyBase()        
-# strategy_1_base = Strategy1Base(strategy_base.account_1)
-
-# market_entry_order = strategy_1_base.place_market_order()
-
-# is_market_order_filled = strategy_1_base.account.monitor_order_until_filled(market_entry_order)
-
-# if is_market_order_filled:
-#     oco_order = strategy_1_base.place_oco_order(market_entry_order)
-#     oco_order_filled = strategy_1_base.account.monitor_oco_order_until_filled(oco_order)
 

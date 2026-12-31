@@ -161,7 +161,7 @@ class MainController:
         order: Order,
         poll: int = 6,
         max_retries: int = 300,
-    ) -> bool:
+    ) -> Order:
         retries = 0
         terminal_statuses = ["filled", "canceled", "expired", "rejected"]
 
@@ -187,7 +187,7 @@ class MainController:
                 order.client_order_id,
                 order.status,
             )
-            return False
+            return order
 
         self.logger.info(
             "%s order %s successfully filled.",
@@ -217,8 +217,13 @@ class MainController:
             self.alpaca_service.delete_active_position_by_symbol(
                 order.symbol if order.symbol else ""
             )
+            
+        self.logger.info(
+                "Average Filled Price: %.2f",
+                order.filled_avg_price
+            )
 
-        return True
+        return order
     
     def monitor_oco_order_until_filled(
         self,
@@ -229,13 +234,6 @@ class MainController:
         terminal_statuses = ["filled", "canceled", "expired", "rejected"]
 
         while order.status not in terminal_statuses:
-            self.logger.info(
-                "Monitoring %s order %s. Status: %s. Attempt: %s/%s",
-                order.side.upper(),
-                order.client_order_id,
-                order.status,
-                retries + 1,
-            )
 
             time.sleep(poll)
 
@@ -276,7 +274,9 @@ class MainController:
             self.alpaca_service.delete_active_position_by_symbol(
                 order.symbol if order.symbol else ""
             )
-
+            self.logger.info(
+                "Closed due to end of day",
+            )
             return False
 
         self.alpaca_service.delete_by_client_order_id(
