@@ -73,9 +73,7 @@ class TestEdgarRepo:
             """
         )
 
-        actual_rows, _ = self.edgar_repo.get_insider_transactions_by_filing_date(
-            filing_date
-        )
+        actual_rows, _ = self.edgar_repo.get_insider_transactions_by_filing_date(filing_date)
 
         assert len(actual_rows) == 5
         assert actual_rows == expected_rows

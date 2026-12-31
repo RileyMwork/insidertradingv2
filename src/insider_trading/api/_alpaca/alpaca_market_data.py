@@ -52,21 +52,17 @@ class AlpacaMarketData:
                 symbol,
             )
             raise
-    
+
     def get_latest_trade_price(self, symbol: str) -> Decimal:
         request = StockLatestTradeRequest(
-        symbol_or_symbols=symbol,
+            symbol_or_symbols=symbol,
         )
 
         trades = self.client.get_stock_latest_trade(request)
         latest_trade = trades[symbol]
 
         current_price = Decimal(str(latest_trade.price))  # noqa: F821
-        self.logger.info(
-                "Latest Trade Price for %s: %f",
-                symbol,
-                current_price
-            )
+        self.logger.info("Latest Trade Price for %s: %f", symbol, current_price)
         return current_price
 
     def get_timestamp(self, symbol: str) -> datetime:

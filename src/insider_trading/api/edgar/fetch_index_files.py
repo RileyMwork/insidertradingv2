@@ -189,7 +189,7 @@ class FetchIndexFiles(EdgarApiBase):
     #                 "Attempting to fetch SEC index file for %s.",
     #                 target_date,
     #             )
-            
+
     #             index_file_content = self.fetch_index_file(url)
 
     #             self.logger.info(
@@ -208,7 +208,7 @@ class FetchIndexFiles(EdgarApiBase):
     #                     target_date,
     #                 )
     #                 raise
-                
+
     #             if (status_code == 403):
     #                 url = (
     #                                 f"{self.base_endpoint}"
@@ -219,14 +219,14 @@ class FetchIndexFiles(EdgarApiBase):
     #                     "Attempting to fetch SEC index file for %s.",
     #                     target_date,
     #                 )
-                
+
     #                 index_file_content = self.fetch_index_file(url)
-    
+
     #                 self.logger.info(
     #                     "Successfully fetched SEC index file for %s.",
     #                     target_date,
     #                 )
-    
+
     #                 return index_file_content
 
     #             self.logger.warning(
@@ -250,59 +250,54 @@ class FetchIndexFiles(EdgarApiBase):
     #     )
 
     #     raise FileNotFoundError(f"No index file found within the last {max_days_back} days.")
-    
-    
+
     def get_latest_index_file(self, max_days_back: int = 7) -> str:
         """
         Fetch the most recent available master index file.
-    
+
         Starts with today's date and works backward, skipping weekends,
         until a valid index file is found.
         """
         if max_days_back < 0:
             raise ValueError("max_days_back cannot be negative")
-    
+
         current_date = date.today()
         last_error: requests.HTTPError | None = None
-    
+
         for days_back in range(max_days_back + 1):
             target_date = current_date - timedelta(days=days_back)
-    
+
             if target_date.weekday() >= 5:
                 continue
-            
+
             quarter = (target_date.month - 1) // 3 + 1
-    
+
             url = (
                 f"{self.base_endpoint}"
                 f"{target_date.year}/QTR{quarter}/"
                 f"master.{target_date.strftime('%Y%m%d')}.idx"
             )
-    
+
             try:
                 self.logger.info(
                     "Attempting SEC master index for %s.",
                     target_date,
                 )
-    
+
                 index_file_content = self.fetch_index_file(url)
-    
+
                 self.logger.info(
                     "Successfully retrieved SEC master index for %s.",
                     target_date,
                 )
-    
+
                 return index_file_content
-    
+
             except requests.HTTPError as error:
-                status_code = (
-                    error.response.status_code
-                    if error.response is not None
-                    else None
-                )
-    
+                status_code = error.response.status_code if error.response is not None else None
+
                 last_error = error
-    
+
                 if status_code in (403, 404):
                     self.logger.warning(
                         "Master index unavailable for %s (HTTP %s). Trying previous day.",
@@ -310,13 +305,10 @@ class FetchIndexFiles(EdgarApiBase):
                         status_code,
                     )
                     continue
-                
+
                 raise
-            
+
         if last_error is not None:
             raise last_error
-    
-        raise FileNotFoundError(
-            f"No SEC master index found within the last {max_days_back} days."
-        )
 
+        raise FileNotFoundError(f"No SEC master index found within the last {max_days_back} days.")

@@ -491,29 +491,29 @@ class AlpacaService:
     # ------------------------------------------------------------------
     # ORDER
     # ------------------------------------------------------------------
-    
+
     def place_market_order(
-            self,
-            ticker: str,
-            qty: str,
-            side: OrderSide,
-            time_in_force: TimeInForce,
-            client_order_id: str,
-        ) -> Order:
-            order = self.alpaca_order.market_order(
-                ticker=ticker,
-                qty=qty,
-                side=side,
-                time_in_force=time_in_force,
-                client_order_id=client_order_id,
-            )
-    
-            self.logger.info(
-                "Placed market order %s for %s.",
-                client_order_id,
-                ticker,
-            )
-            return order
+        self,
+        ticker: str,
+        qty: str,
+        side: OrderSide,
+        time_in_force: TimeInForce,
+        client_order_id: str,
+    ) -> Order:
+        order = self.alpaca_order.market_order(
+            ticker=ticker,
+            qty=qty,
+            side=side,
+            time_in_force=time_in_force,
+            client_order_id=client_order_id,
+        )
+
+        self.logger.info(
+            "Placed market order %s for %s.",
+            client_order_id,
+            ticker,
+        )
+        return order
 
     def place_limit_order(
         self,
@@ -540,61 +540,65 @@ class AlpacaService:
         )
 
         return order
-    
+
     def place_oco_order(
-            self,
-            ticker: str,
-            qty: str,
-            side: OrderSide,
-            time_in_force: TimeInForce,
-            take_profit_price: str,
-            stop_loss_price: str,
-            client_order_id: str,
-        ) -> Order:
-            order = self.alpaca_order.oco_order(
-                ticker=ticker,
-                qty=qty,
-                side=side,
-                time_in_force=time_in_force,
-                take_profit_price=take_profit_price,
-                stop_loss_price=stop_loss_price,
-                client_order_id=client_order_id,
-            )
-    
-            self.logger.info(
-                "Placed oco order %s for %s.",
-                client_order_id,
-                ticker,
-            )
-    
-            return order
-    
-    def place_bracket_order(self, 
-                ticker: str,
-                qty: str,
-                side: OrderSide,
-                time_in_force: TimeInForce,
-                limit_price: str,
-                take_profit_price: str,
-                stop_loss_price: str,
-                client_order_id: str | None = None,
-            ) -> Order:
-        order = self.alpaca_order.bracket_order(
-                    ticker=ticker,
-                    qty=qty,
-                    side=side,
-                    time_in_force=time_in_force,
-                    limit_price=limit_price,
-                    take_profit_price=take_profit_price,
-                    stop_loss_price=stop_loss_price,
-                    client_order_id=client_order_id,)
-        
+        self,
+        ticker: str,
+        qty: str,
+        side: OrderSide,
+        time_in_force: TimeInForce,
+        take_profit_price: str,
+        stop_loss_price: str,
+        client_order_id: str,
+    ) -> Order:
+        order = self.alpaca_order.oco_order(
+            ticker=ticker,
+            qty=qty,
+            side=side,
+            time_in_force=time_in_force,
+            take_profit_price=take_profit_price,
+            stop_loss_price=stop_loss_price,
+            client_order_id=client_order_id,
+        )
+
         self.logger.info(
-                    "Placed bracket order %s for %s",
-                    client_order_id,
-                    ticker,
-                )
-        self.logger.info(f"SIDE: {side}    |    LIMIT PRICE: {limit_price}   |   TAKE PROFIT PRICE: {take_profit_price}  |   STOP LOSS PRICE: {stop_loss_price}")  # noqa: E501
+            "Placed oco order %s for %s.",
+            client_order_id,
+            ticker,
+        )
+
+        return order
+
+    def place_bracket_order(
+        self,
+        ticker: str,
+        qty: str,
+        side: OrderSide,
+        time_in_force: TimeInForce,
+        limit_price: str,
+        take_profit_price: str,
+        stop_loss_price: str,
+        client_order_id: str | None = None,
+    ) -> Order:
+        order = self.alpaca_order.bracket_order(
+            ticker=ticker,
+            qty=qty,
+            side=side,
+            time_in_force=time_in_force,
+            limit_price=limit_price,
+            take_profit_price=take_profit_price,
+            stop_loss_price=stop_loss_price,
+            client_order_id=client_order_id,
+        )
+
+        self.logger.info(
+            "Placed bracket order %s for %s",
+            client_order_id,
+            ticker,
+        )
+        self.logger.info(
+            f"SIDE: {side}    |    LIMIT PRICE: {limit_price}   |   TAKE PROFIT PRICE: {take_profit_price}  |   STOP LOSS PRICE: {stop_loss_price}"  # noqa: E501
+        )  # noqa: E501
         return order
 
     def delete_active_position_by_symbol(self, symbol: str) -> None:
@@ -615,7 +619,7 @@ class AlpacaService:
             cursor.rowcount,
             symbol,
         )
-        
+
     def get_latest_trade_price(self, symbol: str) -> Decimal:
         return self.alpaca_market_data.get_latest_trade_price(symbol)
 

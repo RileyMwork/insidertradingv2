@@ -25,21 +25,22 @@ class AlpacaOrder(AlpacaApiBase):
     ) -> None:
         super().__init__(api_key, api_secret, paper)
         self.logger = logging.getLogger(__name__)
-        
+
     def market_order(
         self,
         ticker: str,
         qty: str,
         side: OrderSide,
         time_in_force: TimeInForce,
-        client_order_id: str | None = None) -> Order:
-        
+        client_order_id: str | None = None,
+    ) -> Order:
+
         self.logger.info(
-                    "Submitting %s market order for %s",
-                    side,
-                    ticker,
-                )
-        
+            "Submitting %s market order for %s",
+            side,
+            ticker,
+        )
+
         try:
             request = MarketOrderRequest(
                 symbol=ticker,
@@ -67,63 +68,57 @@ class AlpacaOrder(AlpacaApiBase):
         except Exception:
             self.logger.exception("Failed to submit limit order for %s", ticker)
             raise
-        
+
     def oco_order(
-            self,
-            ticker: str,
-            qty: str,
-            side: OrderSide,
-            time_in_force: TimeInForce,
-            take_profit_price: str,
-            stop_loss_price: str,
-            client_order_id: str | None = None) -> Order:
-            
+        self,
+        ticker: str,
+        qty: str,
+        side: OrderSide,
+        time_in_force: TimeInForce,
+        take_profit_price: str,
+        stop_loss_price: str,
+        client_order_id: str | None = None,
+    ) -> Order:
+
+        self.logger.info(
+            "Submitting %s OCO order for %s",
+            side,
+            ticker,
+        )
+
+        try:
+            request = LimitOrderRequest(
+                symbol=ticker,
+                qty=Decimal(qty),
+                side=side,
+                time_in_force=time_in_force,
+                order_class=OrderClass.OCO,
+                take_profit=TakeProfitRequest(limit_price=float(take_profit_price)),
+                stop_loss=StopLossRequest(stop_price=float(stop_loss_price)),
+                client_order_id=client_order_id,
+            )
+
+            response = self.client.submit_order(request)
+
+            if not isinstance(response, AlpacaOrderModel):
+                raise TypeError("Expected an Alpaca Order object")
+
+            converted_order = Order.from_alpaca(response)
+
             self.logger.info(
-                        "Submitting %s OCO order for %s",
-                        side,
-                        ticker,
-                    )
-            
-            try:
-                request = LimitOrderRequest(
-                    symbol=ticker,
-                    qty=Decimal(qty),
-                    side=side,
-                    time_in_force=time_in_force,
-                    order_class=OrderClass.OCO,
-                        take_profit=TakeProfitRequest(
-                            limit_price=float(take_profit_price)
-                        ),
-                        stop_loss=StopLossRequest(
-                            stop_price=float(stop_loss_price)
-                        ),
-                    client_order_id=client_order_id,
-                )
-    
-                response = self.client.submit_order(request)
-    
-                if not isinstance(response, AlpacaOrderModel):
-                    raise TypeError("Expected an Alpaca Order object")
-    
-                converted_order = Order.from_alpaca(response)
-    
-                self.logger.info(
-                    "Successfully submitted order %s (client ID: %s)",
-                    converted_order.id,
-                    converted_order.client_order_id,
-                )
-                self.logger.info(
-                    "Stop Loss: %s  |   Take Profit: %s",
-                    stop_loss_price,
-                    take_profit_price
-                )
-    
-                return converted_order
-    
-            except Exception:
-                self.logger.exception("Failed to submit limit order for %s", ticker)
-                raise
-        
+                "Successfully submitted order %s (client ID: %s)",
+                converted_order.id,
+                converted_order.client_order_id,
+            )
+            self.logger.info(
+                "Stop Loss: %s  |   Take Profit: %s", stop_loss_price, take_profit_price
+            )
+
+            return converted_order
+
+        except Exception:
+            self.logger.exception("Failed to submit limit order for %s", ticker)
+            raise
 
     def limit_order(
         self,
@@ -168,59 +163,55 @@ class AlpacaOrder(AlpacaApiBase):
         except Exception:
             self.logger.exception("Failed to submit limit order for %s", ticker)
             raise
-        
+
     def bracket_order(
-            self,
-            ticker: str,
-            qty: str,
-            side: OrderSide,
-            time_in_force: TimeInForce,
-            limit_price: str,
-            take_profit_price: str,
-            stop_loss_price: str,
-            client_order_id: str | None = None,
-        ) -> Order:
-            self.logger.info(
-                "Submitting %s limit order for %s",
-                side,
-                ticker,
-            )
-    
-            try:
-                request = LimitOrderRequest(
+        self,
+        ticker: str,
+        qty: str,
+        side: OrderSide,
+        time_in_force: TimeInForce,
+        limit_price: str,
+        take_profit_price: str,
+        stop_loss_price: str,
+        client_order_id: str | None = None,
+    ) -> Order:
+        self.logger.info(
+            "Submitting %s limit order for %s",
+            side,
+            ticker,
+        )
+
+        try:
+            request = LimitOrderRequest(
                 symbol=ticker,
                 qty=qty,
                 side=side,
                 time_in_force=time_in_force,
-                limit_price=limit_price,  
+                limit_price=limit_price,
                 order_class=OrderClass.BRACKET,
-                take_profit=TakeProfitRequest(
-                    limit_price=float(take_profit_price)
-                ),
-                stop_loss=StopLossRequest(
-                    stop_price=float(stop_loss_price)
-                ),
-                client_order_id=client_order_id
+                take_profit=TakeProfitRequest(limit_price=float(take_profit_price)),
+                stop_loss=StopLossRequest(stop_price=float(stop_loss_price)),
+                client_order_id=client_order_id,
             )
-    
-                response = self.client.submit_order(request)
-    
-                if not isinstance(response, AlpacaOrderModel):
-                    raise TypeError("Expected an Alpaca Order object")
-    
-                converted_order = Order.from_alpaca(response)
-    
-                self.logger.info(
-                    "Successfully submitted order %s (client ID: %s)",
-                    converted_order.id,
-                    converted_order.client_order_id,
-                )
-    
-                return converted_order
-    
-            except Exception:
-                self.logger.exception("Failed to submit limit order for %s", ticker)
-                raise
+
+            response = self.client.submit_order(request)
+
+            if not isinstance(response, AlpacaOrderModel):
+                raise TypeError("Expected an Alpaca Order object")
+
+            converted_order = Order.from_alpaca(response)
+
+            self.logger.info(
+                "Successfully submitted order %s (client ID: %s)",
+                converted_order.id,
+                converted_order.client_order_id,
+            )
+
+            return converted_order
+
+        except Exception:
+            self.logger.exception("Failed to submit limit order for %s", ticker)
+            raise
 
     def get_orders(
         self,

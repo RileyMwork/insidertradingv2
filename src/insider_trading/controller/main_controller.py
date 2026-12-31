@@ -86,7 +86,7 @@ class MainController:
 
     def get_unique_id(self) -> str:
         return str(uuid.uuid4())
-    
+
     def place_market_order(
         self,
         ticker: str,
@@ -102,24 +102,30 @@ class MainController:
         )  # noqa: E501
         self.alpaca_service.insert_order_into_pending_orders(order)
         return order
-    
+
     def place_oco_order(
-            self,
-            ticker: str,
-            qty: str,
-            side: OrderSide,
-            time_in_force: TimeInForce,
-            take_profit_price: str,
-            stop_loss_price: str,
-            unique_id: str,
-            entry: bool = False,
-        ) -> Order:  # noqa: E501
-            client_order_id = unique_id + ("_entry" if entry else "_exit")
-            order = self.alpaca_service.place_oco_order(
-                ticker, qty, side, time_in_force, take_profit_price, stop_loss_price, client_order_id  # noqa: E501
-            )  # noqa: E501
-            self.alpaca_service.insert_order_into_pending_orders(order)
-            return order
+        self,
+        ticker: str,
+        qty: str,
+        side: OrderSide,
+        time_in_force: TimeInForce,
+        take_profit_price: str,
+        stop_loss_price: str,
+        unique_id: str,
+        entry: bool = False,
+    ) -> Order:  # noqa: E501
+        client_order_id = unique_id + ("_entry" if entry else "_exit")
+        order = self.alpaca_service.place_oco_order(
+            ticker,
+            qty,
+            side,
+            time_in_force,
+            take_profit_price,
+            stop_loss_price,
+            client_order_id,  # noqa: E501
+        )  # noqa: E501
+        self.alpaca_service.insert_order_into_pending_orders(order)
+        return order
 
     def place_limit_order(
         self,
@@ -137,24 +143,31 @@ class MainController:
         )  # noqa: E501
         self.alpaca_service.insert_order_into_pending_orders(order)
         return order
-    
+
     def place_bracket_order(
-            self,
-            ticker: str,
-            qty: str,
-            side: OrderSide,
-            time_in_force: TimeInForce,
-            limit_price: str,
-            take_profit_price: str,
-            stop_loss_price: str,
-            unique_id: str,
-        ) -> Order:  # noqa: E501
-            # client_order_id = unique_id + ("_entry" if entry else "_exit")
-            order = self.alpaca_service.place_bracket_order(
-                ticker, qty, side, time_in_force, limit_price, take_profit_price, stop_loss_price, unique_id  # noqa: E501
-            )  # noqa: E501
-            self.alpaca_service.insert_order_into_pending_orders(order)
-            return order
+        self,
+        ticker: str,
+        qty: str,
+        side: OrderSide,
+        time_in_force: TimeInForce,
+        limit_price: str,
+        take_profit_price: str,
+        stop_loss_price: str,
+        unique_id: str,
+    ) -> Order:  # noqa: E501
+        # client_order_id = unique_id + ("_entry" if entry else "_exit")
+        order = self.alpaca_service.place_bracket_order(
+            ticker,
+            qty,
+            side,
+            time_in_force,
+            limit_price,
+            take_profit_price,
+            stop_loss_price,
+            unique_id,  # noqa: E501
+        )  # noqa: E501
+        self.alpaca_service.insert_order_into_pending_orders(order)
+        return order
 
     def monitor_order_until_filled(
         self,
@@ -217,24 +230,16 @@ class MainController:
             self.alpaca_service.delete_active_position_by_symbol(
                 order.symbol if order.symbol else ""
             )
-            
-        self.logger.info(
-                "Average Filled Price: %.2f",
-                order.filled_avg_price
-            )
+
+        self.logger.info("Average Filled Price: %.2f", order.filled_avg_price)
 
         return order
-    
-    def monitor_oco_order_until_filled(
-        self,
-        order: Order,
-        poll: int = 60
-    ) -> bool:
+
+    def monitor_oco_order_until_filled(self, order: Order, poll: int = 60) -> bool:
         retries = 0
         terminal_statuses = ["filled", "canceled", "expired", "rejected"]
 
         while order.status not in terminal_statuses:
-
             time.sleep(poll)
 
             order = self.alpaca_service.alpaca_order.get_order_by_client_id(order.client_order_id)
@@ -256,10 +261,7 @@ class MainController:
         )
 
         if self.close_if_day_ends():
-
-            exit_order = self.alpaca_service.get_exit_order_by_client_id(
-                order.client_order_id
-            )
+            exit_order = self.alpaca_service.get_exit_order_by_client_id(order.client_order_id)
 
             if exit_order is not None:
                 self.alpaca_service.insert_position_into_position_history(
@@ -280,23 +282,23 @@ class MainController:
             return False
 
         self.alpaca_service.delete_by_client_order_id(
-                    self.alpaca_service.alpaca_repo.pending_order,
-                    order.client_order_id,
-                )
+            self.alpaca_service.alpaca_repo.pending_order,
+            order.client_order_id,
+        )
         return True
-    
+
     def close_if_day_ends(self) -> bool:
         market_clock = self.alpaca_service.alpaca_order.client.get_clock()
-    
+
         if isinstance(market_clock, Clock):
             next_close = market_clock.next_close
             now = market_clock.timestamp
         else:
             next_close = market_clock["next_close"]
             now = market_clock["timestamp"]
-    
+
         before_close = next_close - timedelta(minutes=10)
-    
+
         return now >= before_close
 
     def monitor_active_positions(self) -> None:
